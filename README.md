@@ -448,11 +448,17 @@ sequenceDiagram
 Требования: Python 3.12+, PostgreSQL, Git. Создать базу `game_store` и пользователя с правами на её схемы. Скопировать `.env.example` в `.env` и заполнить `DATABASE_URL`, `JWT_SECRET`, пути хранилища. Секреты не коммитить.
 
 ```bash
+# Из корня репозитория
 python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 # Linux/macOS: source .venv/bin/activate
 # Windows PowerShell: .venv\Scripts\Activate.ps1
+
+# Запуск из backend
 cd backend
-pip install -r requirements.txt -r requirements-dev.txt
+& ..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+
+# Далее планируемые
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
