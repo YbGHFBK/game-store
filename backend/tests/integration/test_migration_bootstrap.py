@@ -8,6 +8,7 @@ from uuid import uuid4
 import psycopg
 from dotenv import dotenv_values
 from psycopg import sql
+from sqlalchemy import URL
 
 BACKEND = Path(__file__).resolve().parents[2]
 ROOT = BACKEND.parent
@@ -36,7 +37,19 @@ class MigrationBootstrapTest(unittest.TestCase):
         with psycopg.connect(dbname=test_db, **connection_options) as conn:
           conn.execute(INIT_SQL.read_text(encoding="utf-8-sig"))
 
-        alembic_env = {**env, "POSTGRES_DB": test_db}
+        test_url = URL.create(
+          "postgresql+psycopg",
+          username=connection_options["user"],
+          password=connection_options["password"],
+          host=connection_options["host"],
+          port=int(connection_options["port"]),
+          database=test_db,
+        )
+        alembic_env = {
+          **env,
+          "POSTGRES_DB": test_db,
+          "DATABASE_URL": test_url.render_as_string(hide_password=False),
+        }
         for action, revision in (
           ("upgrade", "head"),
           ("downgrade", "base"),
