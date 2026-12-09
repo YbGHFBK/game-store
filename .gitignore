@@ -5,4 +5,5 @@ __pycache__
 /AGENTS.md
 /.local/
 
+pyproject.toml
 /.vscode/
