@@ -1,9 +1,13 @@
 import os
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from dotenv import dotenv_values
-from sqlalchemy.engine import URL, make_url
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.engine import URL, Engine, make_url
+from sqlalchemy.orm import Session
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -24,3 +28,43 @@ def test_database_url() -> URL:
     pytest.fail("DATABASE_URL and TEST_DATABASE_URL must use separate databases")
 
   return url
+
+
+@pytest.fixture(scope="session")
+def db_engine(test_database_url: URL) -> Iterator[Engine]:
+  engine = create_engine(test_database_url)
+  try:
+    yield engine
+  finally:
+    engine.dispose()
+
+
+@pytest.fixture
+def db_session(db_engine: Engine) -> Iterator[Session]:
+  with db_engine.connect() as connection:
+    transaction = connection.begin()
+    try:
+      with Session(
+        bind=connection,
+        join_transaction_mode="create_savepoint",
+      ) as session:
+        yield session
+    finally:
+      transaction.rollback()
+
+
+@pytest.fixture
+def client(db_session: Session) -> Iterator[TestClient]:
+  from app.db.session import get_db
+  from app.main import app
+
+  def override_get_db() -> Iterator[Session]:
+    yield db_session
+
+  previous_overrides = app.dependency_overrides.copy()
+  app.dependency_overrides[get_db] = override_get_db
+  try:
+    with TestClient(app) as test_client:
+      yield test_client
+  finally:
+    app.dependency_overrides = previous_overrides
