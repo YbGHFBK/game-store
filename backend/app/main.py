@@ -1,8 +1,9 @@
-from app.api.dependencies import DbSession
-from app.api.router import api_router
 from fastapi import FastAPI, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
+
+from app.api.dependencies import DbSession
+from app.api.router import api_router
 
 app = FastAPI(title="Game Store")
 app.include_router(api_router)

@@ -21,6 +21,7 @@ class Settings(BaseSettings):
   environment: Literal["development", "test", "production"] = "development"
   storage_root: Path = PROJECT_ROOT / ".local" / "storage"
 
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
   return Settings()

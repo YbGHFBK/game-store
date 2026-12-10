@@ -1,10 +1,11 @@
 from unittest.mock import create_autospec
 
-from app.db.session import get_db
-from app.main import app
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
+
+from app.db.session import get_db
+from app.main import app
 
 
 def test_health_does_not_access_database(monkeypatch):
