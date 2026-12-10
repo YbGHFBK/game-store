@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+
+psycopg[binary]
+python-dotenv
+
+SQLAlchemy>=2.0,<3
+alembic
+
+pydantic-settings>=2,<3
