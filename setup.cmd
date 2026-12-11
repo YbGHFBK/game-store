@@ -1,5 +1,7 @@
 @echo off
 setlocal
+rem Read local database settings from .env for this setup run.
+for %%V in (DATABASE_URL TEST_DATABASE_URL POSTGRES_DB POSTGRES_TEST_DB POSTGRES_USER POSTGRES_PASSWORD) do set "%%V="
 cd /d "%~dp0" || exit /b 1
 docker compose version || exit /b 1
 docker info >nul || exit /b 1
