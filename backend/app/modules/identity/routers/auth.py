@@ -101,4 +101,4 @@ def refresh(
   access_token = create_access_token(user_id, settings.jwt_secret.get_secret_value())
   set_refresh_cookie(response, replacement, secure=settings.environment == "production")
   response.headers["Cache-Control"] = "no-store"
-  return AccessTokenResponse
+  return AccessTokenResponse(access_token=access_token)
