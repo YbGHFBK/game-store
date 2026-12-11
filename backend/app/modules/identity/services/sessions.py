@@ -63,3 +63,15 @@ def start_refresh_session(session: Session, user_id: int) -> str:
     raise
 
   return raw_token
+
+
+def revoke_refresh_session(session: Session, raw_token: str) -> None:
+  tokens = RefreshTokenRepository(session)
+  try:
+    current = tokens.get_for_update(hash_refresh_token(raw_token))
+    if current is not None and current.revoked_at is None:
+      tokens.revoke(current, revoked_at=datetime.now(UTC))
+    session.commit()
+  except Exception:
+    session.rollback()
+    raise

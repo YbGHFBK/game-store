@@ -15,6 +15,7 @@ from app.modules.identity.services.auth import (
 from app.modules.identity.services.sessions import (
   REFRESH_TOKEN_LIFETIME,
   InvalidRefreshTokenError,
+  revoke_refresh_session,
   rotate_refresh_token,
   start_refresh_session,
 )
@@ -102,3 +103,28 @@ def refresh(
   set_refresh_cookie(response, replacement, secure=settings.environment == "production")
   response.headers["Cache-Control"] = "no-store"
   return AccessTokenResponse(access_token=access_token)
+
+
+@router.post(
+  "/logout",
+  status_code=status.HTTP_204_NO_CONTENT,
+  dependencies=[Depends(require_cookie_header)],
+)
+def logout(
+  db: DbSession,
+  settings: SettingsDep,
+  refresh_cookie: RefreshCookie = None,
+) -> Response:
+  if refresh_cookie:
+    revoke_refresh_session(db, refresh_cookie)
+
+  response = Response(status_code=status.HTTP_204_NO_CONTENT)
+  response.delete_cookie(
+    key=REFRESH_COOKIE,
+    path=AUTH_COOKIE_PATH,
+    httponly=True,
+    secure=settings.environment == "production",
+    samesite="strict",
+  )
+  response.headers["Cache-Control"] = "no-store"
+  return response
