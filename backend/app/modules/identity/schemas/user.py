@@ -20,7 +20,7 @@ class UserCreate(BaseModel):
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)
   ]
   email: EmailStr = Field(max_length=254)
-  password: SecretStr = Field(min_length=15, max_length=128)
+  password: SecretStr = Field(min_length=8, max_length=128)
 
 
 class UserRead(BaseModel):
