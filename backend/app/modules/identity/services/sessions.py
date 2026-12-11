@@ -52,3 +52,14 @@ def rotate_refresh_token(session: Session, raw_token: str) -> tuple[int, str]:
     raise
 
   return user_id, replacement
+
+
+def start_refresh_session(session: Session, user_id: int) -> str:
+  try:
+    raw_token = issue_refresh_token(session, user_id)
+    session.commit()
+  except Exception:
+    session.rollback()
+    raise
+
+  return raw_token
