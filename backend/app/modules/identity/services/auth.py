@@ -1,8 +1,10 @@
+import secrets
+
 from psycopg.errors import UniqueViolation
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 from app.modules.identity.models.user import User
 from app.modules.identity.repositories.user import UserRepository
 from app.modules.identity.schemas.user import UserCreate
@@ -33,5 +35,23 @@ def register_user(session: Session, data: UserCreate) -> User:
     }:
       raise UserAlreadyExistsError from exc
     raise
+
+  return user
+
+
+_DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))
+
+
+class InvalidCredentialsError(Exception):
+  pass
+
+
+def authenticate_user(session: Session, username: str, password: str) -> User:
+  user = UserRepository(session).get_by_username(username)
+  stored_hash = user.password_hash if user is not None else _DUMMY_PASSWORD_HASH
+  password_matches = verify_password(password, stored_hash)
+
+  if user is None or not password_matches or not user.is_active:
+    raise InvalidCredentialsError
 
   return user

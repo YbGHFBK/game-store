@@ -1,8 +1,6 @@
 fastapi
 uvicorn
 
-pwdlib[argon2]
-
 psycopg[binary]
 python-dotenv
 
@@ -11,3 +9,6 @@ alembic
 
 pydantic-settings>=2,<3
 email-validator
+
+pwdlib[argon2]
+PyJWT>=2.10,<3

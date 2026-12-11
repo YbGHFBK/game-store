@@ -12,6 +12,31 @@ from sqlalchemy.orm import Session
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def pytest_configure(config):
+  # Match setup.cmd for local runs, before collection imports the app and its engine.
+  env_file = ROOT / ".env"
+  if os.environ.get("CI") or not env_file.is_file():
+    return
+
+  local = dotenv_values(env_file)
+  patch = pytest.MonkeyPatch()
+  config.add_cleanup(patch.undo)
+  for key in (
+    "DATABASE_URL",
+    "TEST_DATABASE_URL",
+    "POSTGRES_DB",
+    "POSTGRES_TEST_DB",
+    "POSTGRES_USER",
+    "POSTGRES_PASSWORD",
+    "POSTGRES_HOST",
+    "POSTGRES_PORT",
+  ):
+    if local.get(key) is not None:
+      patch.setenv(key, local[key])
+    else:
+      patch.delenv(key, raising=False)
+
+
 @pytest.fixture(scope="session")
 def test_database_url() -> URL:
   env = {**dotenv_values(ROOT / ".env"), **os.environ}

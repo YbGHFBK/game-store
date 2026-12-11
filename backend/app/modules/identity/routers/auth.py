@@ -1,8 +1,15 @@
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.dependencies import DbSession
+from app.api.dependencies import DbSession, SettingsDep
+from app.core.security import create_access_token
+from app.modules.identity.schemas.auth import AccessTokenResponse, LoginRequest
 from app.modules.identity.schemas.user import UserCreate, UserRead
-from app.modules.identity.services.auth import UserAlreadyExistsError, register_user
+from app.modules.identity.services.auth import (
+  InvalidCredentialsError,
+  UserAlreadyExistsError,
+  authenticate_user,
+  register_user,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -18,3 +25,20 @@ def register(data: UserCreate, db: DbSession) -> UserRead:
     ) from None
 
   return UserRead.model_validate(user)
+
+
+@router.post("/login", response_model=AccessTokenResponse)
+def login(
+  data: LoginRequest, db: DbSession, settings: SettingsDep
+) -> AccessTokenResponse:
+  try:
+    user = authenticate_user(db, data.username, data.password.get_secret_value())
+  except InvalidCredentialsError:
+    raise HTTPException(
+      status_code=status.HTTP_401_UNAUTHORIZED,
+      detail="Invalid username or password",
+      headers={"WWW-Authenticate": "Bearer"},
+    ) from None
+
+  token = create_access_token(user.id, settings.jwt_secret.get_secret_value())
+  return AccessTokenResponse(access_token=token)
