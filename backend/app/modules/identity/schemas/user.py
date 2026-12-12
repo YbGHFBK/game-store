@@ -68,3 +68,13 @@ class UserUpdate(BaseModel):
       raise ValueError("Email cannot be null")
 
     return self
+
+
+class PasswordChange(BaseModel):
+  model_config = ConfigDict(
+    extra="forbid",
+    hide_input_in_errors=True,
+  )
+
+  current_password: SecretStr
+  new_password: SecretStr = Field(min_length=8, max_length=128)

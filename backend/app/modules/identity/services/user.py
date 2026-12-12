@@ -2,9 +2,10 @@ from psycopg.errors import UniqueViolation
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.security import hash_password, verify_password
 from app.modules.identity.models.user import User
 from app.modules.identity.repositories.user import UserRepository
-from app.modules.identity.schemas.user import UserUpdate
+from app.modules.identity.schemas.user import PasswordChange, UserUpdate
 from app.modules.identity.services.auth import UserAlreadyExistsError
 
 
@@ -36,3 +37,37 @@ def update_profile(
     raise
 
   return updated_user
+
+
+class IncorrectPasswordError(Exception):
+  pass
+
+
+def change_password(
+  session: Session,
+  user_id: int,
+  data: PasswordChange,
+) -> None:
+  users = UserRepository(session)
+
+  try:
+    user = users.get_for_update(user_id)
+
+    if user is None or not user.is_active:
+      raise IncorrectPasswordError
+
+    if not verify_password(
+      data.current_password.get_secret_value(),
+      user.password_hash,
+    ):
+      raise IncorrectPasswordError
+
+    new_hash = hash_password(data.new_password.get_secret_value())
+
+    users.update_password(user, new_hash)
+
+    session.commit()
+
+  except Exception:
+    session.rollback()
+    raise

@@ -22,7 +22,10 @@ async def validation_error_response(request: Request, exc: RequestValidationErro
       "extra_forbidden": "Extra inputs are not permitted",
       "json_invalid": "Invalid JSON",
     }.get(kind, "Invalid value")
-    if location == ("body", "password") and kind in ("too_short", "too_long"):
+    if location in (("body", "password"), ("body", "new_password")) and kind in (
+      "too_short",
+      "too_long",
+    ):
       limit = "min_length" if kind == "too_short" else "max_length"
       bound = "at least" if kind == "too_short" else "at most"
       message = f"Password must contain {bound} {error['ctx'][limit]} characters"

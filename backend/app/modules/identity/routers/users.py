@@ -1,10 +1,15 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Response, status
 
 from app.api.dependencies import DbSession
 from app.modules.identity.dependencies import CurrentUser
 from app.modules.identity.schemas.user import UserRead, UserUpdate
 from app.modules.identity.services.auth import UserAlreadyExistsError
-from app.modules.identity.services.user import update_profile
+from app.modules.identity.services.user import (
+  IncorrectPasswordError,
+  PasswordChange,
+  change_password,
+  update_profile,
+)
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -30,3 +35,21 @@ def edit_profile(
     ) from None
 
   return UserRead.model_validate(updated_user)
+
+
+@router.post("/me/password", status_code=status.HTTP_204_NO_CONTENT)
+def update_password(
+  data: PasswordChange,
+  user: CurrentUser,
+  db: DbSession,
+) -> Response:
+  try:
+    change_password(db, user.id, data)
+
+  except IncorrectPasswordError:
+    raise HTTPException(
+      status_code=status.HTTP_400_BAD_REQUEST,
+      detail="Current password is incorrect",
+    ) from None
+
+  return Response(status_code=status.HTTP_204_NO_CONTENT)
