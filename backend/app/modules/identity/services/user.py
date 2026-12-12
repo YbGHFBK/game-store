@@ -1,9 +1,12 @@
+from datetime import UTC, datetime
+
 from psycopg.errors import UniqueViolation
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password, verify_password
 from app.modules.identity.models.user import User
+from app.modules.identity.repositories.refresh_token import RefreshTokenRepository
 from app.modules.identity.repositories.user import UserRepository
 from app.modules.identity.schemas.user import PasswordChange, UserUpdate
 from app.modules.identity.services.auth import UserAlreadyExistsError
@@ -65,6 +68,12 @@ def change_password(
     new_hash = hash_password(data.new_password.get_secret_value())
 
     users.update_password(user, new_hash)
+
+    tokens = RefreshTokenRepository(session)
+    tokens.revoke_all_for_user(
+      user.id,
+      revoked_at=datetime.now(UTC),
+    )
 
     session.commit()
 

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.modules.identity.models.refresh_token import RefreshToken
@@ -34,3 +34,27 @@ class RefreshTokenRepository:
   def revoke(self, token: RefreshToken, *, revoked_at: datetime) -> None:
     token.revoked_at = revoked_at
     self.session.flush()
+
+  def revoke_all_for_user(
+    self,
+    user_id: int,
+    *,
+    revoked_at: datetime,
+  ) -> None:
+    statement = (
+      update(RefreshToken)
+      .where(
+        RefreshToken.user_id == user_id,
+        RefreshToken.revoked_at.is_(None),
+      )
+      .values(revoked_at=revoked_at)
+    )
+
+    self.session.execute(statement)
+
+  def get_user_id(self, token_hash: str) -> int | None:
+    statement = select(RefreshToken.user_id).where(
+      RefreshToken.token_hash == token_hash
+    )
+
+    return self.session.execute(statement).scalar_one_or_none()
