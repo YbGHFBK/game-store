@@ -28,3 +28,33 @@ class UserRepository:
     self.session.add(user)
     self.session.flush()
     return user
+
+  def update_profile(
+    self,
+    user: User,
+    *,
+    username: str | None = None,
+    email: str | None = None,
+  ) -> User:
+    if username is not None:
+      user.username = username
+
+    if email is not None:
+      user.email = email
+
+    self.session.flush()
+    return user
+
+  def get_for_update(self, user_id: int) -> User | None:
+    statement = (
+      select(User)
+      .where(User.id == user_id)
+      .with_for_update()
+      .execution_options(populate_existing=True)
+    )
+
+    return self.session.execute(statement).scalar_one_or_none()
+
+  def update_password(self, user: User, password_hash: str) -> None:
+    user.password_hash = password_hash
+    self.session.flush()

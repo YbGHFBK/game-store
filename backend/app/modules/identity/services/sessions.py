@@ -31,22 +31,31 @@ def issue_refresh_token(session: Session, user_id: int) -> str:
 
 def rotate_refresh_token(session: Session, raw_token: str) -> tuple[int, str]:
   tokens = RefreshTokenRepository(session)
+  users = UserRepository(session)
 
   try:
-    current = tokens.get_for_update(hash_refresh_token(raw_token))
+    token_hash = hash_refresh_token(raw_token)
+    user_id = tokens.get_user_id(token_hash)
+
+    if user_id is None:
+      raise InvalidRefreshTokenError
+
+    user = users.get_for_update(user_id)
+
+    if user is None or not user.is_active:
+      raise InvalidRefreshTokenError
+
+    current = tokens.get_for_update(token_hash)
     now = datetime.now(UTC)
 
     if current is None or current.revoked_at is not None or current.expires_at <= now:
       raise InvalidRefreshTokenError
 
-    user = UserRepository(session).get_by_id(current.user_id)
-    if user is None or not user.is_active:
-      raise InvalidRefreshTokenError
-
-    user_id = current.user_id
     tokens.revoke(current, revoked_at=now)
     replacement = issue_refresh_token(session, user_id)
+
     session.commit()
+
   except Exception:
     session.rollback()
     raise
