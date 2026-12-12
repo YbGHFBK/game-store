@@ -1,0 +1,32 @@
+from fastapi import APIRouter, HTTPException, status
+
+from app.api.dependencies import DbSession
+from app.modules.identity.dependencies import CurrentUser
+from app.modules.identity.schemas.user import UserRead, UserUpdate
+from app.modules.identity.services.auth import UserAlreadyExistsError
+from app.modules.identity.services.user import update_profile
+
+router = APIRouter(prefix="/users", tags=["users"])
+
+
+@router.get("/me", response_model=UserRead)
+def get_profile(user: CurrentUser) -> UserRead:
+  return UserRead.model_validate(user)
+
+
+@router.patch("/me", response_model=UserRead)
+def edit_profile(
+  data: UserUpdate,
+  user: CurrentUser,
+  db: DbSession,
+) -> UserRead:
+  try:
+    updated_user = update_profile(db, user, data)
+
+  except UserAlreadyExistsError:
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT,
+      detail="Username or email is already in use",
+    ) from None
+
+  return UserRead.model_validate(updated_user)

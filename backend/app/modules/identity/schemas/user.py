@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Self
 
 from pydantic import (
   BaseModel,
@@ -8,6 +8,7 @@ from pydantic import (
   Field,
   SecretStr,
   StringConstraints,
+  model_validator,
 )
 
 from app.modules.identity.roles import UserRole
@@ -33,3 +34,37 @@ class UserRead(BaseModel):
   is_active: bool
   created_at: datetime
   updated_at: datetime
+
+
+class UserUpdate(BaseModel):
+  model_config = ConfigDict(
+    extra="forbid",
+    hide_input_in_errors=True,
+  )
+
+  username: (
+    Annotated[
+      str,
+      StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=64,
+      ),
+    ]
+    | None
+  ) = None
+
+  email: EmailStr | None = Field(default=None, max_length=254)
+
+  @model_validator(mode="after")
+  def validate_changes(self) -> Self:
+    if not self.model_fields_set:
+      raise ValueError("At least one field is required")
+
+    if "username" in self.model_fields_set and self.username is None:
+      raise ValueError("Username cannot be null")
+
+    if "email" in self.model_fields_set and self.email is None:
+      raise ValueError("Email cannot be null")
+
+    return self

@@ -28,3 +28,19 @@ class UserRepository:
     self.session.add(user)
     self.session.flush()
     return user
+
+  def update_profile(
+    self,
+    user: User,
+    *,
+    username: str | None = None,
+    email: str | None = None,
+  ) -> User:
+    if username is not None:
+      user.username = username
+
+    if email is not None:
+      user.email = email
+
+    self.session.flush()
+    return user
