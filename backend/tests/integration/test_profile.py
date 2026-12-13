@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.db.session import get_db
 from app.modules.identity.dependencies import AdminUser
+from app.modules.identity.repositories.user import UserRepository
 from app.modules.identity.roles import UserRole
 
 AUTH = "/api/v1/auth"
@@ -223,8 +224,6 @@ def test_admin_can_access_admin(
   account,
   db_session,
 ):
-  from app.modules.identity.repositories.user import UserRepository
-
   user = UserRepository(db_session).get_by_id(account["id"])
 
   user.role = UserRole.ADMIN
@@ -234,3 +233,97 @@ def test_admin_can_access_admin(
 
   assert response.status_code == 200
   assert response.json()["id"] == account["id"]
+
+
+def test_blocked_user_loses_profile_and_refresh(
+  client,
+  headers,
+  account,
+  db_session,
+):
+  assert client.get(PROFILE, headers=headers).status_code == 200
+  assert "refresh_token" in client.cookies
+
+  user = UserRepository(db_session).get_by_id(account["id"])
+
+  user.is_active = False
+  db_session.commit()
+
+  assert client.get(PROFILE, headers=headers).status_code == 401
+
+  edit = client.patch(
+    PROFILE,
+    headers=headers,
+    json={"username": "blocked-edit"},
+  )
+
+  assert edit.status_code == 401
+
+  change = client.post(
+    PASSWORD,
+    headers=headers,
+    json={
+      "current_password": OLD_PASSWORD,
+      "new_password": NEW_PASSWORD,
+    },
+  )
+
+  assert change.status_code == 401
+
+  refresh = client.post(
+    f"{AUTH}/refresh",
+    headers={"X-CSRF-Protection": "1"},
+  )
+
+  assert refresh.status_code == 401
+  assert login(client).status_code == 401
+
+
+def test_admin_demotion_applies_to_existing_token(
+  client,
+  admin_client,
+  account,
+  db_session,
+):
+  user = UserRepository(db_session).get_by_id(account["id"])
+
+  user.role = UserRole.ADMIN
+  db_session.commit()
+
+  response = login(client)
+
+  assert response.status_code == 200
+
+  auth = {
+    "Authorization": f"Bearer {response.json()['access_token']}",
+  }
+
+  assert (
+    admin_client.get(
+      "/admin-only",
+      headers=auth,
+    ).status_code
+    == 200
+  )
+
+  user.role = UserRole.USER
+  db_session.commit()
+
+  assert (
+    admin_client.get(
+      "/admin-only",
+      headers=auth,
+    ).status_code
+    == 403
+  )
+
+  profile = client.get(PROFILE, headers=auth)
+
+  assert profile.status_code == 200
+  assert profile.json()["role"] == "user"
+
+
+def test_admin_requires_authentication(admin_client):
+  response = admin_client.get("/admin-only")
+
+  assert response.status_code == 401
