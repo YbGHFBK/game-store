@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.modules.catalog.models.product import Product, SystemRequirement
 from app.modules.catalog.models.reference import Category
 from app.modules.catalog.schemas.product import ProductCreate, ProductUpdate
+from app.modules.catalog.schemas.search import CatalogQuery
 from app.modules.catalog.types import ProductStatus
 
 
@@ -57,4 +58,36 @@ class ProductRepository:
   def by_ids(self, ids: list[int]) -> list[Product]:
     return list(
       self.db.scalars(select(Product).where(Product.id.in_(ids)).order_by(Product.id))
+    )
+
+  def published(self, query: CatalogQuery) -> list[Product]:
+    stmt = select(Product).where(Product.status == ProductStatus.PUBLISHED)
+    if query.search:
+      stmt = stmt.where(Product.title.icontains(query.search, autoescape=True))
+    if query.product_type:
+      stmt = stmt.where(Product.product_type == query.product_type)
+    if query.category:
+      stmt = stmt.where(Product.categories.any(Category.slug == query.category))
+    if query.min_price is not None:
+      stmt = stmt.where(Product.price >= query.min_price)
+    if query.max_price is not None:
+      stmt = stmt.where(Product.price <= query.max_price)
+    sort = {
+      "title": Product.title,
+      "price_asc": Product.price,
+      "price_desc": Product.price.desc(),
+      "newest": Product.created_at.desc(),
+    }
+    if query.sort != "id":
+      stmt = stmt.order_by(sort[query.sort])
+    stmt = stmt.order_by(Product.id)
+    return list(
+      self.db.scalars(stmt.offset((query.page - 1) * query.limit).limit(query.limit))
+    )
+
+  def published_by_id(self, product_id: int) -> Product | None:
+    return self.db.scalar(
+      select(Product).where(
+        Product.id == product_id, Product.status == ProductStatus.PUBLISHED
+      )
     )
