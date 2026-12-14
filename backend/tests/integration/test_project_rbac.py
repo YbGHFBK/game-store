@@ -41,3 +41,25 @@ def test_per_field_permissions_and_isolation(client, db_session, project, actor)
   db_session.commit()
   assert edit(developer, title="Again").status_code == 403
   assert edit(owner, price="6.50").status_code == 200
+
+
+def test_price_and_discount_are_independent(team, client):
+  path, _, owner, uid, user = team
+  grants = f"{path}/members/{uid}/permissions"
+  for allowed, denied, permission in (
+    ("price", "discount_percent", "manage_prices"),
+    ("discount_percent", "price", "manage_discounts"),
+  ):
+    assert (
+      client.patch(
+        grants, headers=owner, json={"permissions": [permission]}
+      ).status_code
+      == 200
+    )
+    assert client.patch(path, headers=user, json={allowed: 10}).status_code == 200
+    assert client.patch(path, headers=user, json={denied: 50}).status_code == 403
+    assert (
+      client.patch(path, headers=user, json={denied: 50, allowed: 50}).status_code
+      == 403
+    )
+    assert str(client.get(path, headers=user).json()[allowed]) in {"10", "10.00"}

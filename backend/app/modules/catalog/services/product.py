@@ -28,7 +28,11 @@ def list_products(
 def edit_product(db: Session, item: Product, data: ProductUpdate) -> None:
   if item.status == ProductStatus.ARCHIVED:
     raise DomainError("Archived product cannot be edited")
-  if item.status in {ProductStatus.PUBLISHED, ProductStatus.PENDING_REVIEW}:
+  changes_card = bool(data.model_fields_set - {"price", "discount_percent"})
+  if changes_card and item.status in {
+    ProductStatus.PUBLISHED,
+    ProductStatus.PENDING_REVIEW,
+  }:
     item.status = ProductStatus.DRAFT
     item.moderation_reason = None
   try:

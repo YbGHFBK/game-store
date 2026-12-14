@@ -30,6 +30,7 @@ def require_owner(db: Session, product_id: int, user_id: int) -> None:
 
 
 def check_fields(fields: set[str], permissions: set[PermissionCode]) -> None:
+  # A price grant never implies discount management or vice versa.
   required = {
     "price": PermissionCode.MANAGE_PRICES,
     "discount_percent": PermissionCode.MANAGE_DISCOUNTS,

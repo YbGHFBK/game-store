@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.modules.catalog.models.product import Product, SystemRequirement
@@ -68,14 +68,16 @@ class ProductRepository:
       stmt = stmt.where(Product.product_type == query.product_type)
     if query.category:
       stmt = stmt.where(Product.categories.any(Category.slug == query.category))
+    # PostgreSQL round(numeric, 2) matches ROUND_HALF_UP on nonnegative prices.
+    payable = func.round(Product.price * (100 - Product.discount_percent) / 100, 2)
     if query.min_price is not None:
-      stmt = stmt.where(Product.price >= query.min_price)
+      stmt = stmt.where(payable >= query.min_price)
     if query.max_price is not None:
-      stmt = stmt.where(Product.price <= query.max_price)
+      stmt = stmt.where(payable <= query.max_price)
     sort = {
       "title": Product.title,
-      "price_asc": Product.price,
-      "price_desc": Product.price.desc(),
+      "price_asc": payable,
+      "price_desc": payable.desc(),
       "newest": Product.created_at.desc(),
     }
     if query.sort != "id":
