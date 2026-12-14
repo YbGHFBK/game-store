@@ -12,6 +12,7 @@ from app.modules.identity.dependencies import AdminUser, CurrentUser
 from app.modules.identity.roles import UserRole
 from app.modules.projects.dependencies import require_project_permission
 from app.modules.projects.services import projects
+from app.modules.projects.services.authorization import effective_permissions
 from app.modules.projects.types import PermissionCode
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
@@ -55,3 +56,10 @@ def update_project(
   permissions: Annotated[set[PermissionCode], Depends(require_project_permission())],
 ) -> ProjectRead:
   return projects.update_project(db, product_id, data, permissions)
+
+
+@router.get("/{product_id}/permissions/me")
+def my_permissions(
+  product_id: int, db: DbSession, user: CurrentUser
+) -> dict[str, list[PermissionCode]]:
+  return {"permissions": sorted(effective_permissions(db, product_id, user.id))}
