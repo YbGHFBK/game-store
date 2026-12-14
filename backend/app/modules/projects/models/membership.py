@@ -49,7 +49,25 @@ class Role(Base):
   code: Mapped[str] = mapped_column(sa.String(32), unique=True)
 
 
+member_permissions = sa.Table(
+  "project_member_permissions",
+  Base.metadata,
+  sa.Column(
+    "member_id",
+    sa.ForeignKey("projects.project_members.id", ondelete="CASCADE"),
+    primary_key=True,
+  ),
+  sa.Column(
+    "permission_id", sa.ForeignKey("projects.project_permissions.id"), primary_key=True
+  ),
+  schema="projects",
+)
+
+
 class Member(Base):
+  grants: Mapped[list[Permission]] = relationship(
+    secondary=member_permissions, lazy="selectin", order_by=Permission.code
+  )
   __tablename__ = "project_members"
   __table_args__ = (
     sa.UniqueConstraint("product_id", "user_id"),
