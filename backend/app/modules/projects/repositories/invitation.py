@@ -37,3 +37,16 @@ class InvitationRepository:
     else:
       raise ValueError("Missing invitation scope")
     return list(self.db.scalars(stmt))
+
+  def product_id(self, invitation_id: int) -> int | None:
+    return self.db.scalar(
+      select(Invitation.product_id).where(Invitation.id == invitation_id)
+    )
+
+  def lock(self, invitation_id: int) -> Invitation | None:
+    return self.db.scalar(
+      select(Invitation)
+      .where(Invitation.id == invitation_id)
+      .with_for_update()
+      .execution_options(populate_existing=True)
+    )

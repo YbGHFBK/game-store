@@ -2,8 +2,9 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from app.api.errors import DomainError, NotFound
+from app.api.errors import DomainError, Forbidden, NotFound
 from app.db.transaction import transaction
+from app.modules.catalog.contracts import read_project
 from app.modules.identity.contracts import active_account
 from app.modules.projects.models.invitation import Invitation
 from app.modules.projects.repositories.invitation import InvitationRepository
@@ -61,3 +62,37 @@ def incoming(db: Session, user_id: int) -> list[InvitationRead]:
 def outgoing(db: Session, product_id: int, user_id: int) -> list[InvitationRead]:
   require_owner(db, product_id, user_id)
   return [snapshot(i) for i in InvitationRepository(db).listing(product_id=product_id)]
+
+
+def pending(
+  db: Session, invitation_id: int, actor_id: int, *, revoke: bool = False
+) -> Invitation:
+  repo = InvitationRepository(db)
+  product_id = repo.product_id(invitation_id)
+  if product_id is None:
+    raise NotFound("Invitation not found")
+  # Always lock the product before the invitation, including during re-invitation.
+  if revoke:
+    require_owner(db, product_id, actor_id)
+  else:
+    read_project(db, product_id, lock=True)
+  item = repo.lock(invitation_id)
+  if item is None or item.product_id != product_id:
+    raise NotFound("Invitation not found")
+  if not revoke and item.invited_user_id != actor_id:
+    raise Forbidden("Invitation belongs to another account")
+  if item.status != "pending" or item.expires_at <= datetime.now(UTC):
+    raise DomainError("Invitation is no longer pending")
+  return item
+
+
+def respond(
+  db: Session, invitation_id: int, user_id: int, *, accept: bool
+) -> InvitationRead:
+  with transaction(db):
+    item = pending(db, invitation_id, user_id)
+    if accept:
+      MembershipRepository(db).add(item.product_id, user_id, list(item.roles))
+    item.status = "accepted" if accept else "declined"
+    item.resolved_at = datetime.now(UTC)
+    return snapshot(item)
