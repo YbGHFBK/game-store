@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from app.api.dependencies import DbSession
 from app.modules.catalog.schemas.product import ProductCreate, ProjectRead
@@ -21,3 +21,13 @@ def create_admin_product(
   data: ProductCreate, db: DbSession, user: AdminUser
 ) -> ProjectRead:
   return projects.create_project(db, user.id, data)
+
+
+@router.get("")
+def my_projects(
+  db: DbSession,
+  user: CurrentUser,
+  offset: int = Query(0, ge=0),
+  limit: int = Query(50, ge=1, le=100),
+) -> list[ProjectRead]:
+  return projects.list_projects(db, user.id, offset, limit)

@@ -16,3 +16,9 @@ def create_draft(db: Session, owner_id: int, data: ProductCreate) -> ProjectRead
   except UnknownCategoryError as exc:
     raise DomainError("Invalid or repeated category") from exc
   return ProjectRead.model_validate(item)
+
+
+def read_projects(db: Session, ids: list[int]) -> list[ProjectRead]:
+  return [
+    ProjectRead.model_validate(item) for item in ProductRepository(db).by_ids(ids)
+  ]

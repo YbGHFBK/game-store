@@ -53,3 +53,8 @@ class ProductRepository:
       item.requirements = [SystemRequirement(**entry) for entry in requirements]
     self.db.add(item)
     self.db.flush()
+
+  def by_ids(self, ids: list[int]) -> list[Product]:
+    return list(
+      self.db.scalars(select(Product).where(Product.id.in_(ids)).order_by(Product.id))
+    )
