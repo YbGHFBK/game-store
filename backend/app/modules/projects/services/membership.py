@@ -48,3 +48,9 @@ def replace_roles(
       raise NotFound("Role not found")
     member.roles = roles
     return describe(member, actor_id)
+
+
+def remove_member(db: Session, product_id: int, actor_id: int, user_id: int) -> None:
+  with transaction(db):
+    member = managed_member(db, product_id, actor_id, user_id)
+    MembershipRepository(db).remove(member)
