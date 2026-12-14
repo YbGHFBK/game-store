@@ -21,7 +21,7 @@ def get_product(db: Session, product_id: int, *, lock: bool = False) -> Product:
 def list_products(
   db: Session, status: ProductStatus | None, offset: int, limit: int
 ) -> list[Product]:
-  return ProductRepository(db).list(status, offset=offset, limit=limit)
+  return ProductRepository(db).list_products(status, offset=offset, limit=limit)
 
 
 def edit_product(db: Session, item: Product, data: ProductUpdate) -> None:

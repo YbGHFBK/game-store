@@ -63,7 +63,7 @@ def test_product_relations(db_session, owner):
   db_session.refresh(item)
   assert item.price == Decimal("19.99")
   assert item.status == "draft"
-  assert repo.list(item.status) == [item]
+  assert repo.list_products(item.status) == [item]
   dto = ProductRead.model_validate(item)
   assert dto.category_ids == [category.id]
   assert dto.requirements[0].memory_mb == 128

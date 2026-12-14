@@ -21,7 +21,7 @@ class ProductRepository:
       stmt = stmt.with_for_update().execution_options(populate_existing=True)
     return self.db.scalar(stmt)
 
-  def list(
+  def list_products(
     self, status: ProductStatus | None = None, *, offset: int = 0, limit: int = 50
   ) -> list[Product]:
     stmt = select(Product).order_by(Product.id)

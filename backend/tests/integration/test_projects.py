@@ -45,4 +45,4 @@ def test_rollback_after_membership_failure(db_session, actor, monkeypatch):
   monkeypatch.setattr(MembershipRepository, "add", fail)
   with pytest.raises(RuntimeError, match="Membership failed"):
     create_project(db_session, uid, ProductCreate(**DATA))
-  assert not ProductRepository(db_session).list()
+  assert not ProductRepository(db_session).list_products()
