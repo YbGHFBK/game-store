@@ -5,8 +5,12 @@ from app.modules.catalog.repositories.product import (
   ProductRepository,
   UnknownCategoryError,
 )
-from app.modules.catalog.schemas.product import ProductCreate, ProjectRead
-from app.modules.catalog.services.product import get_product
+from app.modules.catalog.schemas.product import (
+  ProductCreate,
+  ProductUpdate,
+  ProjectRead,
+)
+from app.modules.catalog.services.product import edit_product, get_product
 
 
 def create_draft(db: Session, owner_id: int, data: ProductCreate) -> ProjectRead:
@@ -27,3 +31,10 @@ def read_projects(db: Session, ids: list[int]) -> list[ProjectRead]:
 
 def read_project(db: Session, product_id: int, *, lock: bool = False) -> ProjectRead:
   return ProjectRead.model_validate(get_product(db, product_id, lock=lock))
+
+
+def update_project(db: Session, product_id: int, data: ProductUpdate) -> ProjectRead:
+  item = get_product(db, product_id)
+  edit_product(db, item, data)
+  db.refresh(item)
+  return ProjectRead.model_validate(item)

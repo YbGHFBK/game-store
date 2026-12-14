@@ -3,8 +3,14 @@ from sqlalchemy.orm import Session
 from app.api.errors import Forbidden
 from app.db.transaction import transaction
 from app.modules.catalog import contracts as catalog
-from app.modules.catalog.schemas.product import ProductCreate, ProjectRead
+from app.modules.catalog.schemas.product import (
+  ProductCreate,
+  ProductUpdate,
+  ProjectRead,
+)
 from app.modules.projects.repositories.membership import MembershipRepository
+from app.modules.projects.services.authorization import check_fields
+from app.modules.projects.types import PermissionCode
 
 
 def create_project(db: Session, user_id: int, data: ProductCreate) -> ProjectRead:
@@ -26,3 +32,11 @@ def detail(db: Session, product_id: int, user_id: int, *, admin: bool) -> Projec
   if not admin and MembershipRepository(db).get(product_id, user_id) is None:
     raise Forbidden("Project membership required")
   return project
+
+
+def update_project(
+  db: Session, product_id: int, data: ProductUpdate, permissions: set[PermissionCode]
+) -> ProjectRead:
+  with transaction(db):
+    check_fields(data.model_fields_set, permissions)
+    return catalog.update_project(db, product_id, data)
