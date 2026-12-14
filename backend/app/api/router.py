@@ -10,6 +10,7 @@ from app.modules.catalog.routers.references import (
 from app.modules.identity.routers.auth import router as auth_router
 from app.modules.identity.routers.users import router as users_router
 from app.modules.projects.routers.invitations import router as invitations_router
+from app.modules.projects.routers.members import router as members_router
 from app.modules.projects.routers.projects import admin_router as admin_creation_router
 from app.modules.projects.routers.projects import router as projects_router
 
@@ -26,3 +27,5 @@ api_router.include_router(projects_router)
 api_router.include_router(admin_creation_router)
 
 api_router.include_router(invitations_router)
+
+api_router.include_router(members_router)
