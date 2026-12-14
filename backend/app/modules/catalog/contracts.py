@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from app.api.errors import DomainError
+from app.api.errors import DomainError, NotFound
 from app.modules.catalog.repositories.product import (
   ProductRepository,
   UnknownCategoryError,
@@ -74,3 +74,10 @@ def get_offer(
   db: Session, product_id: int, *, lock: bool = False
 ) -> ProductOffer | None:
   return get_offers(db, [product_id], lock=lock).get(product_id)
+
+
+def get_owner_id(db: Session, product_id: int, *, lock: bool = False) -> int:
+  owner_id = ProductRepository(db).owner_id(product_id, lock=lock)
+  if owner_id is None:
+    raise NotFound("Product not found")
+  return owner_id
