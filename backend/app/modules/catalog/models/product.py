@@ -2,10 +2,11 @@ from datetime import date
 from decimal import Decimal
 
 import sqlalchemy as sa
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.db.mixins import TimestampMixin
+from app.modules.catalog.models.reference import Category
 from app.modules.catalog.types import ProductStatus, ProductType
 
 
@@ -59,3 +60,24 @@ class Product(TimestampMixin, Base):
     server_default="draft",
   )
   moderation_reason: Mapped[str | None] = mapped_column(sa.Text)
+
+  categories: Mapped[list[Category]] = relationship(
+    secondary="catalog.product_categories", order_by=Category.id, lazy="selectin"
+  )
+
+  @property
+  def category_ids(self) -> list[int]:
+    return [category.id for category in self.categories]
+
+
+product_categories = sa.Table(
+  "product_categories",
+  Base.metadata,
+  sa.Column(
+    "product_id",
+    sa.ForeignKey("catalog.products.id", ondelete="CASCADE"),
+    primary_key=True,
+  ),
+  sa.Column("category_id", sa.ForeignKey("catalog.categories.id"), primary_key=True),
+  schema="catalog",
+)
