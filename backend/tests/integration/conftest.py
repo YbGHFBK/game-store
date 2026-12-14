@@ -92,3 +92,21 @@ def independent_sessions(test_database_url):
     finally:
       engine.dispose()
       admin.execute(sql.SQL("DROP DATABASE {}").format(name))
+
+
+@pytest.fixture
+def ready_card(db_session):
+  from app.modules.catalog.models.reference import Category, Developer
+
+  category = Category(name="Strategy", slug="strategy")
+  developer = Developer(name="Test Studio")
+  db_session.add_all([category, developer])
+  db_session.commit()
+  return {
+    "description": "Build a city",
+    "developer_id": developer.id,
+    "category_ids": [category.id],
+    "requirements": [
+      {"platform": "PC", "requirement_type": "minimum", "memory_mb": 512}
+    ],
+  }
