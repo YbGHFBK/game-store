@@ -18,7 +18,28 @@ member_roles = sa.Table(
 )
 
 
+role_permissions = sa.Table(
+  "project_role_permissions",
+  Base.metadata,
+  sa.Column("role_id", sa.ForeignKey("projects.project_roles.id"), primary_key=True),
+  sa.Column(
+    "permission_id", sa.ForeignKey("projects.project_permissions.id"), primary_key=True
+  ),
+  schema="projects",
+)
+
+
+class Permission(Base):
+  __tablename__ = "project_permissions"
+  __table_args__ = {"schema": "projects"}
+  id: Mapped[int] = mapped_column(sa.BigInteger, primary_key=True)
+  code: Mapped[str] = mapped_column(sa.String(64), unique=True)
+
+
 class Role(Base):
+  permissions: Mapped[list[Permission]] = relationship(
+    secondary=role_permissions, lazy="selectin"
+  )
   __tablename__ = "project_roles"
   __table_args__ = (
     sa.CheckConstraint("code IN ('developer','publisher')", name="ck_project_role"),
