@@ -48,3 +48,14 @@ def archive_product(db: Session, product_id: int) -> Product:
     item = get_product(db, product_id, lock=True)
     item.status = ProductStatus.ARCHIVED
   return item
+
+
+def public_product(db: Session, product_id: int) -> Product:
+  item = ProductRepository(db).published_by_id(product_id)
+  if item is None:
+    raise NotFound("Product not found")
+  return item
+
+
+def public_catalog(db: Session) -> list[Product]:
+  return ProductRepository(db).published()

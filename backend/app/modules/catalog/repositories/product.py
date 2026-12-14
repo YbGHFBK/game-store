@@ -58,3 +58,14 @@ class ProductRepository:
     return list(
       self.db.scalars(select(Product).where(Product.id.in_(ids)).order_by(Product.id))
     )
+
+  def published(self) -> list[Product]:
+    stmt = select(Product).where(Product.status == ProductStatus.PUBLISHED)
+    return list(self.db.scalars(stmt.order_by(Product.id)))
+
+  def published_by_id(self, product_id: int) -> Product | None:
+    return self.db.scalar(
+      select(Product).where(
+        Product.id == product_id, Product.status == ProductStatus.PUBLISHED
+      )
+    )
