@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.projects.types import PermissionCode, RoleCode
 
@@ -21,3 +21,8 @@ class RoleUpdate(BaseModel):
 class PermissionUpdate(BaseModel):
   model_config = ConfigDict(extra="forbid")
   permissions: set[PermissionCode]
+
+
+class OwnershipTransfer(BaseModel):
+  model_config = ConfigDict(extra="forbid")
+  new_owner_user_id: int = Field(gt=0, le=2147483647)
