@@ -1,0 +1,23 @@
+from fastapi import APIRouter
+
+from app.api.dependencies import DbSession
+from app.modules.catalog.schemas.product import ProductCreate, ProjectRead
+from app.modules.identity.dependencies import AdminUser, CurrentUser
+from app.modules.projects.services import projects
+
+router = APIRouter(prefix="/projects", tags=["Projects"])
+
+
+@router.post("", status_code=201)
+def create(data: ProductCreate, db: DbSession, user: CurrentUser) -> ProjectRead:
+  return projects.create_project(db, user.id, data)
+
+
+admin_router = APIRouter(prefix="/admin/products", tags=["Admin products"])
+
+
+@admin_router.post("", status_code=201)
+def create_admin_product(
+  data: ProductCreate, db: DbSession, user: AdminUser
+) -> ProjectRead:
+  return projects.create_project(db, user.id, data)
