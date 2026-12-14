@@ -7,10 +7,12 @@ from pydantic import (
   ConfigDict,
   Field,
   StringConstraints,
+  computed_field,
   field_validator,
   model_validator,
 )
 
+from app.modules.catalog.services.pricing import final_price as discounted_price
 from app.modules.catalog.types import ProductStatus, ProductType
 
 Name = Annotated[str, StringConstraints(min_length=1, max_length=200)]
@@ -90,6 +92,11 @@ class ProductUpdate(ProductFields):
 class ProductRead(ProductCreate):
   model_config = ConfigDict(from_attributes=True)
   id: int
+
+  @computed_field
+  @property
+  def final_price(self) -> Decimal:
+    return discounted_price(self.price, self.discount_percent)
 
 
 class ProjectRead(ProductRead):
