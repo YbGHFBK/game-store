@@ -2,7 +2,14 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+  BaseModel,
+  ConfigDict,
+  Field,
+  StringConstraints,
+  field_validator,
+  model_validator,
+)
 
 from app.modules.catalog.types import ProductStatus, ProductType
 
@@ -33,6 +40,16 @@ class Requirement(BaseModel):
 
 class ProductFields(BaseModel):
   model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+  @field_validator("requirements", check_fields=False)
+  @classmethod
+  def unique_requirements(cls, items):
+    if items:
+      keys = {(row.platform.casefold(), row.requirement_type) for row in items}
+      if len(keys) != len(items):
+        raise ValueError("Duplicate requirement type for platform")
+    return items
+
   developer_id: ReferenceId | None = None
   publisher_id: ReferenceId | None = None
   release_date: date | None = None
