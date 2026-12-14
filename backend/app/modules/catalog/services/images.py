@@ -9,7 +9,7 @@ from app.modules.catalog.models.product_image import ProductImage
 from app.modules.catalog.repositories.images import add_image, delete_image, get_image
 from app.modules.catalog.schemas.image import ImageRead, ImageType
 from app.modules.catalog.services.image_storage import decode, image_path, store
-from app.modules.catalog.services.product import get_product
+from app.modules.catalog.services.product import get_product, public_product
 from app.modules.catalog.types import ProductStatus
 
 
@@ -60,3 +60,13 @@ def remove(
     delete_image(db, item)
   # Keep the original file if the database transaction failed.
   path.unlink(missing_ok=True)
+
+
+def public_image(db: Session, root: Path, product_id: int, image_id: int) -> Path:
+  product = public_product(db, product_id)
+  for item in product.images:
+    if item.id == image_id:
+      path = image_path(root, item.file_path)
+      if path.is_file():
+        return path
+  raise NotFound("Image not found")
