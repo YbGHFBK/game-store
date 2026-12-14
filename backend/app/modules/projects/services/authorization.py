@@ -35,7 +35,18 @@ def check_fields(fields: set[str], permissions: set[PermissionCode]) -> None:
     "discount_percent": PermissionCode.MANAGE_DISCOUNTS,
     "requirements": PermissionCode.EDIT_REQUIREMENTS,
   }
-  if any(
-    required.get(key, PermissionCode.EDIT_METADATA) not in permissions for key in fields
+  for field in (
+    "title",
+    "slug",
+    "description",
+    "product_type",
+    "release_date",
+    "age_rating",
+    "developer_id",
+    "publisher_id",
+    "category_ids",
   ):
+    required[field] = PermissionCode.EDIT_METADATA
+  # A new field must be explicitly classified before a team member can set it.
+  if any(required.get(key) not in permissions for key in fields):
     raise Forbidden("Insufficient permissions for product fields")
