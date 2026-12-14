@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.modules.catalog.routers.admin_products import router as admin_products_router
 from app.modules.catalog.routers.admin_references import (
   router as admin_references_router,
 )
@@ -15,3 +16,5 @@ api_router.include_router(auth_router)
 api_router.include_router(users_router)
 api_router.include_router(references_router)
 api_router.include_router(admin_references_router)
+
+api_router.include_router(admin_products_router)
