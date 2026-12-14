@@ -1,5 +1,3 @@
-"""Public catalog operations. The calling use case owns the transaction."""
-
 from sqlalchemy.orm import Session
 
 from app.api.errors import DomainError
@@ -8,6 +6,7 @@ from app.modules.catalog.repositories.product import (
   UnknownCategoryError,
 )
 from app.modules.catalog.schemas.product import ProductCreate, ProjectRead
+from app.modules.catalog.services.product import get_product
 
 
 def create_draft(db: Session, owner_id: int, data: ProductCreate) -> ProjectRead:
@@ -22,3 +21,7 @@ def read_projects(db: Session, ids: list[int]) -> list[ProjectRead]:
   return [
     ProjectRead.model_validate(item) for item in ProductRepository(db).by_ids(ids)
   ]
+
+
+def read_project(db: Session, product_id: int, *, lock: bool = False) -> ProjectRead:
+  return ProjectRead.model_validate(get_product(db, product_id, lock=lock))

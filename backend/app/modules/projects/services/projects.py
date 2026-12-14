@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 
+from app.api.errors import Forbidden
 from app.db.transaction import transaction
 from app.modules.catalog import contracts as catalog
 from app.modules.catalog.schemas.product import ProductCreate, ProjectRead
@@ -18,3 +19,10 @@ def list_projects(
 ) -> list[ProjectRead]:
   ids = MembershipRepository(db).project_ids(user_id, offset, limit)
   return catalog.read_projects(db, ids)
+
+
+def detail(db: Session, product_id: int, user_id: int, *, admin: bool) -> ProjectRead:
+  project = catalog.read_project(db, product_id)
+  if not admin and MembershipRepository(db).get(product_id, user_id) is None:
+    raise Forbidden("Project membership required")
+  return project
