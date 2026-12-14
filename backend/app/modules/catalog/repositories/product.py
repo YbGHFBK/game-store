@@ -21,7 +21,7 @@ class ProductRepository:
       stmt = stmt.with_for_update().execution_options(populate_existing=True)
     return self.db.scalar(stmt)
 
-  def list(
+  def list_products(
     self, status: ProductStatus | None = None, *, offset: int = 0, limit: int = 50
   ) -> list[Product]:
     stmt = select(Product).order_by(Product.id)
@@ -53,3 +53,8 @@ class ProductRepository:
       item.requirements = [SystemRequirement(**entry) for entry in requirements]
     self.db.add(item)
     self.db.flush()
+
+  def by_ids(self, ids: list[int]) -> list[Product]:
+    return list(
+      self.db.scalars(select(Product).where(Product.id.in_(ids)).order_by(Product.id))
+    )

@@ -28,3 +28,13 @@ class MembershipRepository:
     return list(
       self.db.scalars(select(Role).where(Role.code.in_(codes)).order_by(Role.code))
     )
+
+  def project_ids(self, user_id: int, offset: int, limit: int) -> list[int]:
+    stmt = (
+      select(Member.product_id)
+      .where(Member.user_id == user_id)
+      .order_by(Member.product_id)
+      .offset(offset)
+      .limit(limit)
+    )
+    return list(self.db.scalars(stmt))

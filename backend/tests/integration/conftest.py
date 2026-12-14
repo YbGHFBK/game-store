@@ -13,8 +13,23 @@ def actor(db_session):
       username=name, email=f"{name}@example.com", password_hash="unused", role=role
     )
     db_session.add(user)
-    db_session.flush()
+    db_session.commit()
     token = create_access_token(user.id, get_settings().jwt_secret.get_secret_value())
     return user.id, {"Authorization": f"Bearer {token}"}
 
   return make
+
+
+@pytest.fixture
+def project(client, actor):
+  def create(name="owner"):
+    uid, headers = actor(name)
+    response = client.post(
+      "/api/v1/projects",
+      headers=headers,
+      json={"title": name, "slug": name, "product_type": "game"},
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["id"], uid, headers
+
+  return create
