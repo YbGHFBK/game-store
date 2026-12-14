@@ -26,3 +26,13 @@ class PermissionUpdate(BaseModel):
 class OwnershipTransfer(BaseModel):
   model_config = ConfigDict(extra="forbid")
   new_owner_user_id: int = Field(gt=0, le=2147483647)
+
+
+class AuditRead(BaseModel):
+  model_config = ConfigDict(from_attributes=True)
+  id: int
+  product_id: int
+  actor_user_id: int
+  action: str
+  details: dict
+  created_at: datetime
