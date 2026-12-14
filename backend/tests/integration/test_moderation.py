@@ -34,3 +34,25 @@ def test_review_cycle(team, actor, client, ready_card):
   )
   assert client.post(path + "/archive", headers=owner).json()["status"] == "archived"
   assert client.post(submit, headers=owner).status_code == 409
+
+
+def test_only_authorized_review(team, actor, client, ready_card):
+  path, _, owner, uid, user = team
+  _, admin = actor("admin", UserRole.ADMIN)
+  publish = path.replace("/projects/", "/admin/products/") + "/publish"
+  assert client.post(publish, headers=admin).status_code == 409
+  assert client.post(path + "/archive", headers=user).status_code == 403
+  assert client.post(path + "/submit-review", headers=user).status_code == 403
+  assert client.patch(path, headers=owner, json=ready_card).status_code == 200
+  assert (
+    client.patch(
+      f"{path}/members/{uid}/permissions",
+      headers=owner,
+      json={"permissions": ["submit_review"]},
+    ).status_code
+    == 200
+  )
+  assert client.post(path + "/submit-review", headers=user).status_code == 200
+  assert client.post(publish, headers=owner).status_code == 403
+  assert client.post(publish, headers=admin).status_code == 200
+  assert client.post(publish, headers=admin).status_code == 409
