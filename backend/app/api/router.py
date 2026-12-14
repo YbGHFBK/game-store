@@ -4,6 +4,7 @@ from app.modules.catalog.routers.admin_products import router as admin_products_
 from app.modules.catalog.routers.admin_references import (
   router as admin_references_router,
 )
+from app.modules.catalog.routers.images import router as images_router
 from app.modules.catalog.routers.moderation import router as moderation_router
 from app.modules.catalog.routers.products import router as products_router
 from app.modules.catalog.routers.references import (
@@ -35,3 +36,5 @@ api_router.include_router(members_router)
 api_router.include_router(moderation_router)
 
 api_router.include_router(products_router)
+
+api_router.include_router(images_router)

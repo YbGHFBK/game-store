@@ -12,6 +12,7 @@ from pydantic import (
   model_validator,
 )
 
+from app.modules.catalog.schemas.image import ImageRead
 from app.modules.catalog.services.pricing import final_price as discounted_price
 from app.modules.catalog.types import ProductStatus, ProductType
 
@@ -97,6 +98,15 @@ class ProductRead(ProductCreate):
   @property
   def final_price(self) -> Decimal:
     return discounted_price(self.price, self.discount_percent)
+
+  images: list[ImageRead] = Field(default_factory=list)
+
+  @model_validator(mode="after")
+  def image_links(self) -> Self:
+    public = getattr(self, "status", ProductStatus.PUBLISHED) == ProductStatus.PUBLISHED
+    for image in self.images:
+      image.url = f"/api/v1/products/{self.id}/images/{image.id}" if public else None
+    return self
 
 
 class ProjectRead(ProductRead):
