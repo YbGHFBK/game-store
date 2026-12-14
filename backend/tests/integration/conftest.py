@@ -33,3 +33,23 @@ def project(client, actor):
     return response.json()["id"], uid, headers
 
   return create
+
+
+@pytest.fixture
+def team(client, project, actor):
+  pid, owner_id, owner = project()
+  uid, user = actor("partner")
+  path = f"/api/v1/projects/{pid}"
+  result = client.post(
+    path + "/invitations",
+    headers=owner,
+    json={"invited_user_id": uid, "roles": ["developer"]},
+  )
+  assert result.status_code == 201
+  assert (
+    client.post(
+      f"/api/v1/invitations/{result.json()['id']}/accept", headers=user
+    ).status_code
+    == 200
+  )
+  return path, owner_id, owner, uid, user
