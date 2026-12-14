@@ -59,3 +59,40 @@ def test_live_revocation_with_same_token(client, team):
   assert client.patch(path, headers=user, json={"title": "Blocked"}).status_code == 403
   card = client.get(path, headers=owner).json()
   assert card["title"] == "Allowed" and card["discount_percent"] == 10
+
+
+def test_actor_injection_and_self_promotion(team, client):
+  path, owner_id, owner, uid, user = team
+  member = f"{path}/members/{uid}"
+  assert (
+    client.patch(
+      member + "/roles", headers=owner, json={"roles": ["owner"]}
+    ).status_code
+    == 422
+  )
+  assert (
+    client.patch(
+      member + "/roles",
+      headers=user,
+      json={"roles": ["publisher"], "actor_id": owner_id},
+    ).status_code
+    == 422
+  )
+  assert (
+    client.patch(
+      member + "/permissions", headers=user, json={"permissions": ["manage_members"]}
+    ).status_code
+    == 403
+  )
+  assert (
+    client.post(
+      path + "/transfer-ownership",
+      headers=user,
+      json={"new_owner_user_id": uid, "actor_id": owner_id},
+    ).status_code
+    == 422
+  )
+  assert (
+    client.patch(path, headers=user, json={"status": "published"}).status_code == 422
+  )
+  assert client.get(path, headers=user).json()["owner_user_id"] == owner_id
