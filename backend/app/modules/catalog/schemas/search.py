@@ -1,4 +1,4 @@
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -11,6 +11,7 @@ class CatalogQuery(BaseModel):
   page: int = Field(default=1, ge=1, le=2147483647)
   limit: int = Field(default=20, ge=1, le=100)
 
+  sort: Literal["id", "title", "price_asc", "price_desc", "newest"] = "id"
   search: str | None = Field(default=None, min_length=1, max_length=200)
   product_type: ProductType | None = None
   category: str | None = Field(default=None, min_length=1, max_length=100)

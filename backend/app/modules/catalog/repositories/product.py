@@ -72,6 +72,14 @@ class ProductRepository:
       stmt = stmt.where(Product.price >= query.min_price)
     if query.max_price is not None:
       stmt = stmt.where(Product.price <= query.max_price)
+    sort = {
+      "title": Product.title,
+      "price_asc": Product.price,
+      "price_desc": Product.price.desc(),
+      "newest": Product.created_at.desc(),
+    }
+    if query.sort != "id":
+      stmt = stmt.order_by(sort[query.sort])
     stmt = stmt.order_by(Product.id)
     return list(
       self.db.scalars(stmt.offset((query.page - 1) * query.limit).limit(query.limit))
