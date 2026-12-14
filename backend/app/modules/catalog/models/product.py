@@ -61,6 +61,9 @@ class Product(TimestampMixin, Base):
   )
   moderation_reason: Mapped[str | None] = mapped_column(sa.Text)
 
+  requirements: Mapped[list["SystemRequirement"]] = relationship(
+    cascade="all, delete-orphan", order_by="SystemRequirement.id", lazy="selectin"
+  )
   categories: Mapped[list[Category]] = relationship(
     secondary="catalog.product_categories", order_by=Category.id, lazy="selectin"
   )
@@ -81,3 +84,27 @@ product_categories = sa.Table(
   sa.Column("category_id", sa.ForeignKey("catalog.categories.id"), primary_key=True),
   schema="catalog",
 )
+
+
+class SystemRequirement(Base):
+  __tablename__ = "system_requirements"
+  __table_args__ = (
+    sa.UniqueConstraint("product_id", "platform", "requirement_type"),
+    sa.CheckConstraint(
+      "requirement_type IN ('minimum','recommended')", name="ck_requirement_type"
+    ),
+    sa.CheckConstraint("memory_mb > 0 AND storage_mb > 0", name="ck_requirement_sizes"),
+    {"schema": "catalog"},
+  )
+  id: Mapped[int] = mapped_column(sa.BigInteger, primary_key=True)
+  product_id: Mapped[int] = mapped_column(
+    sa.ForeignKey("catalog.products.id", ondelete="CASCADE")
+  )
+  platform: Mapped[str] = mapped_column(sa.String(64))
+  requirement_type: Mapped[str] = mapped_column(sa.String(16))
+  os: Mapped[str | None]
+  processor: Mapped[str | None]
+  graphics: Mapped[str | None]
+  memory_mb: Mapped[int | None]
+  storage_mb: Mapped[int | None]
+  additional_notes: Mapped[str | None]
