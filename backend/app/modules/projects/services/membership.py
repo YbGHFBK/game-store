@@ -1,10 +1,13 @@
 from sqlalchemy.orm import Session
 
-from app.api.errors import Forbidden
+from app.api.errors import Forbidden, NotFound
+from app.db.transaction import transaction
 from app.modules.catalog.contracts import read_project
 from app.modules.projects.models.membership import Member
 from app.modules.projects.repositories.membership import MembershipRepository
 from app.modules.projects.schemas.membership import MemberRead
+from app.modules.projects.services.authorization import require_owner
+from app.modules.projects.types import RoleCode
 
 
 def describe(member: Member, owner_id: int) -> MemberRead:
@@ -23,3 +26,25 @@ def list_members(db: Session, product_id: int, actor_id: int) -> list[MemberRead
   if not any(member.user_id == actor_id for member in members):
     raise Forbidden("Project membership required")
   return [describe(member, project.owner_user_id) for member in members]
+
+
+def managed_member(db: Session, product_id: int, actor_id: int, user_id: int) -> Member:
+  require_owner(db, product_id, actor_id)
+  if actor_id == user_id:
+    raise Forbidden("Cannot modify the owner")
+  member = MembershipRepository(db).get(product_id, user_id)
+  if member is None:
+    raise NotFound("Member not found")
+  return member
+
+
+def replace_roles(
+  db: Session, product_id: int, actor_id: int, user_id: int, codes: set[RoleCode]
+) -> MemberRead:
+  with transaction(db):
+    member = managed_member(db, product_id, actor_id, user_id)
+    roles = MembershipRepository(db).roles(codes)
+    if len(roles) != len(codes):
+      raise NotFound("Role not found")
+    member.roles = roles
+    return describe(member, actor_id)
