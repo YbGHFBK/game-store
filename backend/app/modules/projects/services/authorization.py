@@ -27,3 +27,15 @@ def require_owner(db: Session, product_id: int, user_id: int) -> None:
     db, product_id, user_id, lock=True
   ):
     raise Forbidden("Only the owner can manage the team")
+
+
+def check_fields(fields: set[str], permissions: set[PermissionCode]) -> None:
+  required = {
+    "price": PermissionCode.MANAGE_PRICES,
+    "discount_percent": PermissionCode.MANAGE_DISCOUNTS,
+    "requirements": PermissionCode.EDIT_REQUIREMENTS,
+  }
+  if any(
+    required.get(key, PermissionCode.EDIT_METADATA) not in permissions for key in fields
+  ):
+    raise Forbidden("Insufficient permissions for product fields")
