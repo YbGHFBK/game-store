@@ -9,6 +9,7 @@ from app.modules.catalog.schemas.product import (
   ProjectRead,
 )
 from app.modules.projects.repositories.membership import MembershipRepository
+from app.modules.projects.services.audit import record
 from app.modules.projects.services.authorization import check_fields
 from app.modules.projects.types import PermissionCode
 
@@ -17,6 +18,7 @@ def create_project(db: Session, user_id: int, data: ProductCreate) -> ProjectRea
   with transaction(db):
     draft = catalog.create_draft(db, user_id, data)
     MembershipRepository(db).add(draft.id, user_id)
+    record(db, draft.id, user_id, "owner.joined", user_id)
   return draft
 
 
