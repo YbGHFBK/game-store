@@ -5,12 +5,15 @@ from app.modules.catalog.repositories.product import (
   ProductRepository,
   UnknownCategoryError,
 )
+from app.modules.catalog.schemas.offer import ProductOffer
 from app.modules.catalog.schemas.product import (
   ProductCreate,
   ProductUpdate,
   ProjectRead,
 )
+from app.modules.catalog.services.pricing import final_price
 from app.modules.catalog.services.product import edit_product, get_product
+from app.modules.catalog.types import ProductStatus
 
 
 def create_draft(db: Session, owner_id: int, data: ProductCreate) -> ProjectRead:
@@ -45,3 +48,29 @@ def change_owner(db: Session, product_id: int, owner_id: int) -> None:
   item = get_product(db, product_id, lock=True)
   item.owner_user_id = owner_id
   db.flush()
+
+
+def get_offers(
+  db: Session, product_ids: list[int], *, lock: bool = False
+) -> dict[int, ProductOffer]:
+  """Skip missing IDs. Lock in ID order for the caller's checkout transaction."""
+  if not product_ids:
+    return {}
+  return {
+    row.id: ProductOffer(
+      id=row.id,
+      title=row.title,
+      status=row.status,
+      original_price=row.price,
+      discount_percent=row.discount_percent,
+      final_price=final_price(row.price, row.discount_percent),
+      available=row.status == ProductStatus.PUBLISHED,
+    )
+    for row in ProductRepository(db).offer_rows(product_ids, lock=lock)
+  }
+
+
+def get_offer(
+  db: Session, product_id: int, *, lock: bool = False
+) -> ProductOffer | None:
+  return get_offers(db, [product_id], lock=lock).get(product_id)

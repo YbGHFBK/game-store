@@ -93,3 +93,19 @@ class ProductRepository:
         Product.id == product_id, Product.status == ProductStatus.PUBLISHED
       )
     )
+
+  def offer_rows(self, ids: list[int], *, lock: bool):
+    stmt = (
+      select(
+        Product.id,
+        Product.title,
+        Product.status,
+        Product.price,
+        Product.discount_percent,
+      )
+      .where(Product.id.in_(ids))
+      .order_by(Product.id)
+    )
+    if lock:
+      stmt = stmt.with_for_update()
+    return self.db.execute(stmt).all()
