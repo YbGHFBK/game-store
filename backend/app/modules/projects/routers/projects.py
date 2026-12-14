@@ -11,8 +11,9 @@ from app.modules.catalog.schemas.product import (
 from app.modules.identity.dependencies import AdminUser, CurrentUser
 from app.modules.identity.roles import UserRole
 from app.modules.projects.dependencies import require_project_permission
-from app.modules.projects.schemas.membership import OwnershipTransfer
+from app.modules.projects.schemas.membership import AuditRead, OwnershipTransfer
 from app.modules.projects.services import projects
+from app.modules.projects.services.audit import list_events
 from app.modules.projects.services.authorization import effective_permissions
 from app.modules.projects.services.membership import leave_project
 from app.modules.projects.services.ownership import transfer
@@ -80,3 +81,16 @@ def transfer_ownership(
 def leave(product_id: int, db: DbSession, user: CurrentUser) -> Response:
   leave_project(db, product_id, user.id)
   return Response(status_code=204)
+
+
+@router.get("/{product_id}/audit-logs", response_model=list[AuditRead])
+def audit_logs(
+  product_id: int,
+  user: CurrentUser,
+  db: DbSession,
+  page: int = Query(1, ge=1, le=2147483647),
+  limit: int = Query(50, ge=1, le=100),
+):
+  return list_events(
+    db, product_id, user.id, admin=user.role == UserRole.ADMIN, page=page, limit=limit
+  )

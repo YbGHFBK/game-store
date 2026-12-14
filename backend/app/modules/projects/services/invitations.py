@@ -10,6 +10,7 @@ from app.modules.projects.models.invitation import Invitation
 from app.modules.projects.repositories.invitation import InvitationRepository
 from app.modules.projects.repositories.membership import MembershipRepository
 from app.modules.projects.schemas.invitation import InvitationCreate, InvitationRead
+from app.modules.projects.services.audit import record
 from app.modules.projects.services.authorization import require_owner
 
 INVITATION_LIFETIME = timedelta(days=7)
@@ -52,6 +53,15 @@ def invite(
       roles=members.roles(data.roles),
     )
     invitations.add(item)
+    record(
+      db,
+      product_id,
+      actor_id,
+      "invitation.created",
+      target,
+      invitation_id=item.id,
+      roles=sorted(data.roles),
+    )
     return snapshot(item)
 
 
@@ -95,11 +105,28 @@ def respond(
       MembershipRepository(db).add(item.product_id, user_id, list(item.roles))
     item.status = "accepted" if accept else "declined"
     item.resolved_at = datetime.now(UTC)
+    record(
+      db,
+      item.product_id,
+      user_id,
+      "invitation." + item.status,
+      user_id,
+      invitation_id=item.id,
+      roles=[r.code for r in item.roles],
+    )
     return snapshot(item)
 
 
 def revoke(db: Session, invitation_id: int, user_id: int) -> None:
   with transaction(db):
     item = pending(db, invitation_id, user_id, revoke=True)
+    record(
+      db,
+      item.product_id,
+      user_id,
+      "invitation.revoked",
+      item.invited_user_id,
+      invitation_id=item.id,
+    )
     item.status = "revoked"
     item.resolved_at = datetime.now(UTC)

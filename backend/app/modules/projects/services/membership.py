@@ -6,6 +6,7 @@ from app.modules.catalog.contracts import read_project
 from app.modules.projects.models.membership import Member
 from app.modules.projects.repositories.membership import MembershipRepository
 from app.modules.projects.schemas.membership import MemberRead
+from app.modules.projects.services.audit import record
 from app.modules.projects.services.authorization import require_owner
 from app.modules.projects.types import PermissionCode, RoleCode
 
@@ -46,6 +47,15 @@ def replace_roles(
     roles = MembershipRepository(db).roles(codes)
     if len(roles) != len(codes):
       raise NotFound("Role not found")
+    record(
+      db,
+      product_id,
+      actor_id,
+      "roles.replaced",
+      user_id,
+      before=sorted(r.code for r in member.roles),
+      after=sorted(codes),
+    )
     member.roles = roles
     return describe(member, actor_id)
 
@@ -54,6 +64,7 @@ def remove_member(db: Session, product_id: int, actor_id: int, user_id: int) -> 
   with transaction(db):
     member = managed_member(db, product_id, actor_id, user_id)
     MembershipRepository(db).remove(member)
+    record(db, product_id, actor_id, "member.removed", user_id)
 
 
 def replace_permissions(
@@ -66,6 +77,15 @@ def replace_permissions(
     grants = MembershipRepository(db).permissions(codes)
     if len(grants) != len(codes):
       raise NotFound("Permission not found")
+    record(
+      db,
+      product_id,
+      actor_id,
+      "permissions.replaced",
+      user_id,
+      before=sorted(p.code for p in member.grants),
+      after=sorted(codes),
+    )
     member.grants = grants
     return describe(member, actor_id)
 
@@ -80,3 +100,4 @@ def leave_project(db: Session, product_id: int, user_id: int) -> None:
     if member is None:
       raise NotFound("Member not found")
     repo.remove(member)
+    record(db, product_id, user_id, "member.left", user_id)
