@@ -1,8 +1,13 @@
 from sqlalchemy.orm import Session
 
-from app.api.errors import NotFound
+from app.api.errors import DomainError, NotFound
+from app.db.transaction import transaction
 from app.modules.catalog.models.product import Product
-from app.modules.catalog.repositories.product import ProductRepository
+from app.modules.catalog.repositories.product import (
+  ProductRepository,
+  UnknownCategoryError,
+)
+from app.modules.catalog.schemas.product import ProductUpdate
 from app.modules.catalog.types import ProductStatus
 
 
@@ -17,3 +22,22 @@ def list_products(
   db: Session, status: ProductStatus | None, offset: int, limit: int
 ) -> list[Product]:
   return ProductRepository(db).list(status, offset=offset, limit=limit)
+
+
+def edit_product(db: Session, item: Product, data: ProductUpdate) -> None:
+  if item.status == ProductStatus.ARCHIVED:
+    raise DomainError("Archived product cannot be edited")
+  if item.status in {ProductStatus.PUBLISHED, ProductStatus.PENDING_REVIEW}:
+    item.status = ProductStatus.DRAFT
+    item.moderation_reason = None
+  try:
+    ProductRepository(db).update(item, data)
+  except UnknownCategoryError as exc:
+    raise DomainError("Invalid or repeated category") from exc
+
+
+def admin_update(db: Session, product_id: int, data: ProductUpdate) -> Product:
+  with transaction(db):
+    item = get_product(db, product_id, lock=True)
+    edit_product(db, item, data)
+  return item
