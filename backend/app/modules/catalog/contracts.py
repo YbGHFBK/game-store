@@ -14,6 +14,8 @@ def create_draft(db: Session, owner_id: int, data: ProductCreate) -> ProjectRead
     item = ProductRepository(db).create(owner_id, data)
   except UnknownCategoryError as exc:
     raise DomainError("Invalid or repeated category") from exc
+  # Read database-normalized money and relationship ordering before serialization.
+  db.refresh(item)
   return ProjectRead.model_validate(item)
 
 
