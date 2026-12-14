@@ -1,4 +1,14 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+from uuid import uuid4
+
+import psycopg
 import pytest
+from psycopg import sql
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 from app.core.config import get_settings
 from app.core.security import create_access_token
@@ -53,3 +63,32 @@ def team(client, project, actor):
     == 200
   )
   return path, owner_id, owner, uid, user
+
+
+@pytest.fixture(scope="session")
+def independent_sessions(test_database_url):
+  """Use a disposable database for tests that require real commits across connections."""
+  root = Path(__file__).resolve().parents[3]
+  url = test_database_url.set(database=f"game_store_test_{uuid4().hex}")
+  name = sql.Identifier(url.database)
+  opts = url.translate_connect_args(username="user", database="dbname")
+  with psycopg.connect(**{**opts, "dbname": "postgres"}, autocommit=True) as admin:
+    admin.execute(sql.SQL("CREATE DATABASE {}").format(name))
+    engine = create_engine(url, connect_args={"options": "-c lock_timeout=10000"})
+    try:
+      with engine.begin() as conn:
+        conn.exec_driver_sql(
+          (root / "infrastructure/postgres/001_create_schemas.sql").read_text(
+            encoding="utf-8-sig"
+          )
+        )
+      subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=root / "backend",
+        env={**os.environ, "DATABASE_URL": url.render_as_string(hide_password=False)},
+        check=True,
+      )
+      yield sessionmaker(bind=engine, expire_on_commit=False)
+    finally:
+      engine.dispose()
+      admin.execute(sql.SQL("DROP DATABASE {}").format(name))
