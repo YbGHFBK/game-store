@@ -6,6 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.db.mixins import TimestampMixin
+from app.modules.catalog.models.product_image import ProductImage
 from app.modules.catalog.models.reference import Category
 from app.modules.catalog.types import ProductStatus, ProductType
 
@@ -63,6 +64,9 @@ class Product(TimestampMixin, Base):
 
   requirements: Mapped[list["SystemRequirement"]] = relationship(
     cascade="all, delete-orphan", order_by="SystemRequirement.id", lazy="selectin"
+  )
+  images: Mapped[list[ProductImage]] = relationship(
+    order_by=(ProductImage.sort_order, ProductImage.id), lazy="selectin"
   )
   categories: Mapped[list[Category]] = relationship(
     secondary="catalog.product_categories", order_by=Category.id, lazy="selectin"
