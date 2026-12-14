@@ -68,3 +68,15 @@ def replace_permissions(
       raise NotFound("Permission not found")
     member.grants = grants
     return describe(member, actor_id)
+
+
+def leave_project(db: Session, product_id: int, user_id: int) -> None:
+  with transaction(db):
+    project = read_project(db, product_id, lock=True)
+    if project.owner_user_id == user_id:
+      raise Forbidden("Transfer ownership before leaving")
+    repo = MembershipRepository(db)
+    member = repo.get(product_id, user_id)
+    if member is None:
+      raise NotFound("Member not found")
+    repo.remove(member)
