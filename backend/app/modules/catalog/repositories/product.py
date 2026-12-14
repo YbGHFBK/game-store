@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.modules.catalog.models.product import Product, SystemRequirement
 from app.modules.catalog.models.reference import Category
 from app.modules.catalog.schemas.product import ProductCreate, ProductUpdate
+from app.modules.catalog.schemas.search import CatalogQuery
 from app.modules.catalog.types import ProductStatus
 
 
@@ -59,9 +60,12 @@ class ProductRepository:
       self.db.scalars(select(Product).where(Product.id.in_(ids)).order_by(Product.id))
     )
 
-  def published(self) -> list[Product]:
+  def published(self, query: CatalogQuery) -> list[Product]:
     stmt = select(Product).where(Product.status == ProductStatus.PUBLISHED)
-    return list(self.db.scalars(stmt.order_by(Product.id)))
+    stmt = stmt.order_by(Product.id)
+    return list(
+      self.db.scalars(stmt.offset((query.page - 1) * query.limit).limit(query.limit))
+    )
 
   def published_by_id(self, product_id: int) -> Product | None:
     return self.db.scalar(

@@ -8,6 +8,7 @@ from app.modules.catalog.repositories.product import (
   UnknownCategoryError,
 )
 from app.modules.catalog.schemas.product import ProductUpdate
+from app.modules.catalog.schemas.search import CatalogQuery
 from app.modules.catalog.types import ProductStatus
 
 
@@ -57,5 +58,5 @@ def public_product(db: Session, product_id: int) -> Product:
   return item
 
 
-def public_catalog(db: Session) -> list[Product]:
-  return ProductRepository(db).published()
+def public_catalog(db: Session, query: CatalogQuery) -> list[Product]:
+  return ProductRepository(db).published(query)
