@@ -28,3 +28,34 @@ def test_wrong_project_id(client, project, team):
     == 404
   )
   assert client.get(other, headers=second_owner).json()["title"] == "separate"
+
+
+def test_live_revocation_with_same_token(client, team):
+  path, _, owner, uid, user = team
+  grants = f"{path}/members/{uid}/permissions"
+  roles = f"{path}/members/{uid}/roles"
+  assert (
+    client.patch(
+      grants, headers=owner, json={"permissions": ["manage_discounts"]}
+    ).status_code
+    == 200
+  )
+  assert (
+    client.patch(
+      path, headers=user, json={"title": "Allowed", "discount_percent": 10}
+    ).status_code
+    == 200
+  )
+  assert (
+    client.patch(grants, headers=owner, json={"permissions": []}).status_code == 200
+  )
+  assert (
+    client.patch(
+      path, headers=user, json={"title": "Blocked", "discount_percent": 0}
+    ).status_code
+    == 403
+  )
+  assert client.patch(roles, headers=owner, json={"roles": []}).status_code == 200
+  assert client.patch(path, headers=user, json={"title": "Blocked"}).status_code == 403
+  card = client.get(path, headers=owner).json()
+  assert card["title"] == "Allowed" and card["discount_percent"] == 10
