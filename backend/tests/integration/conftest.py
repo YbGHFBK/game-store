@@ -1,0 +1,20 @@
+import pytest
+
+from app.core.config import get_settings
+from app.core.security import create_access_token
+from app.modules.identity.models.user import User
+from app.modules.identity.roles import UserRole
+
+
+@pytest.fixture
+def actor(db_session):
+  def make(name: str, role: UserRole = UserRole.USER):
+    user = User(
+      username=name, email=f"{name}@example.com", password_hash="unused", role=role
+    )
+    db_session.add(user)
+    db_session.flush()
+    token = create_access_token(user.id, get_settings().jwt_secret.get_secret_value())
+    return user.id, {"Authorization": f"Bearer {token}"}
+
+  return make
