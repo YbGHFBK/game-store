@@ -38,3 +38,10 @@ def update_project(db: Session, product_id: int, data: ProductUpdate) -> Project
   edit_product(db, item, data)
   db.refresh(item)
   return ProjectRead.model_validate(item)
+
+
+def change_owner(db: Session, product_id: int, owner_id: int) -> None:
+  """Called under the product row lock held by Projects."""
+  item = get_product(db, product_id, lock=True)
+  item.owner_user_id = owner_id
+  db.flush()
