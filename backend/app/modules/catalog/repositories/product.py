@@ -62,6 +62,16 @@ class ProductRepository:
 
   def published(self, query: CatalogQuery) -> list[Product]:
     stmt = select(Product).where(Product.status == ProductStatus.PUBLISHED)
+    if query.search:
+      stmt = stmt.where(Product.title.icontains(query.search, autoescape=True))
+    if query.product_type:
+      stmt = stmt.where(Product.product_type == query.product_type)
+    if query.category:
+      stmt = stmt.where(Product.categories.any(Category.slug == query.category))
+    if query.min_price is not None:
+      stmt = stmt.where(Product.price >= query.min_price)
+    if query.max_price is not None:
+      stmt = stmt.where(Product.price <= query.max_price)
     stmt = stmt.order_by(Product.id)
     return list(
       self.db.scalars(stmt.offset((query.page - 1) * query.limit).limit(query.limit))
