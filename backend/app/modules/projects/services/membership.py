@@ -7,7 +7,7 @@ from app.modules.projects.models.membership import Member
 from app.modules.projects.repositories.membership import MembershipRepository
 from app.modules.projects.schemas.membership import MemberRead
 from app.modules.projects.services.authorization import require_owner
-from app.modules.projects.types import RoleCode
+from app.modules.projects.types import PermissionCode, RoleCode
 
 
 def describe(member: Member, owner_id: int) -> MemberRead:
@@ -54,3 +54,17 @@ def remove_member(db: Session, product_id: int, actor_id: int, user_id: int) -> 
   with transaction(db):
     member = managed_member(db, product_id, actor_id, user_id)
     MembershipRepository(db).remove(member)
+
+
+def replace_permissions(
+  db: Session, product_id: int, actor_id: int, user_id: int, codes: set[PermissionCode]
+) -> MemberRead:
+  with transaction(db):
+    member = managed_member(db, product_id, actor_id, user_id)
+    if PermissionCode.MANAGE_MEMBERS in codes:
+      raise Forbidden("Team management cannot be delegated")
+    grants = MembershipRepository(db).permissions(codes)
+    if len(grants) != len(codes):
+      raise NotFound("Permission not found")
+    member.grants = grants
+    return describe(member, actor_id)

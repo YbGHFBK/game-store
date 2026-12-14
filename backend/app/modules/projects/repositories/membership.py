@@ -1,8 +1,8 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.modules.projects.models.membership import Member, Role
-from app.modules.projects.types import RoleCode
+from app.modules.projects.models.membership import Member, Permission, Role
+from app.modules.projects.types import PermissionCode, RoleCode
 
 
 class MembershipRepository:
@@ -48,3 +48,9 @@ class MembershipRepository:
 
   def remove(self, member: Member) -> None:
     self.db.delete(member)
+
+  def permissions(self, codes: set[PermissionCode]) -> list[Permission]:
+    stmt = (
+      select(Permission).where(Permission.code.in_(codes)).order_by(Permission.code)
+    )
+    return list(self.db.scalars(stmt))
