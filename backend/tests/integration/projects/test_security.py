@@ -1,3 +1,16 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
+from app.api.errors import DomainError
+from app.modules.catalog.schemas.product import ProductCreate
+from app.modules.identity.models.user import User
+from app.modules.projects.repositories.membership import MembershipRepository
+from app.modules.projects.schemas.invitation import InvitationCreate
+from app.modules.projects.services.invitations import invite, respond
+from app.modules.projects.services.ownership import transfer
+from app.modules.projects.services.projects import create_project
+
+
 def test_wrong_project_id(client, project, team):
   path, _, owner, uid, user = team
   second, _, second_owner = project("separate")
@@ -96,3 +109,37 @@ def test_actor_injection_and_self_promotion(team, client):
     client.patch(path, headers=user, json={"status": "published"}).status_code == 422
   )
   assert client.get(path, headers=user).json()["owner_user_id"] == owner_id
+
+
+def test_parallel_accept_then_transfer(independent_sessions):
+  with independent_sessions() as db:
+    a, b = [
+      User(username=n, email=n + "@example.com", password_hash="unused")
+      for n in ("studio", "partner")
+    ]
+    db.add_all([a, b])
+    db.flush()
+    pid = create_project(
+      db, a.id, ProductCreate(title="Other", slug="other", product_type="game")
+    ).id
+    invitation = invite(db, pid, a.id, InvitationCreate(invited_user_id=b.id))
+
+  def race(operation):
+    barrier = Barrier(2)
+
+    def attempt(_):
+      with independent_sessions() as db:
+        barrier.wait(timeout=10)
+        try:
+          operation(db)
+          return 200
+        except DomainError as exc:
+          return exc.status
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+      return sorted(pool.map(attempt, range(2)))
+
+  assert race(lambda db: respond(db, invitation.id, b.id, accept=True)) == [200, 409]
+  assert race(lambda db: transfer(db, pid, a.id, b.id)) == [200, 403]
+  with independent_sessions() as db:
+    assert len(MembershipRepository(db).members(pid)) == 2
