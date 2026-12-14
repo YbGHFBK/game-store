@@ -7,6 +7,7 @@ from app.core.config import get_settings
 from app.db.base import Base
 from app.modules.catalog.models import product, reference  # noqa: F401
 from app.modules.identity.models import refresh_token, user  # noqa: F401
+from app.modules.projects.models import membership  # noqa: F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
