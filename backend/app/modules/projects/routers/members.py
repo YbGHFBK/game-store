@@ -2,7 +2,11 @@ from fastapi import APIRouter, Response
 
 from app.api.dependencies import DbSession
 from app.modules.identity.dependencies import CurrentUser
-from app.modules.projects.schemas.membership import MemberRead, RoleUpdate
+from app.modules.projects.schemas.membership import (
+  MemberRead,
+  PermissionUpdate,
+  RoleUpdate,
+)
 from app.modules.projects.services import membership
 
 router = APIRouter(prefix="/projects/{product_id}/members", tags=["Project team"])
@@ -24,3 +28,16 @@ def roles(
 def remove(product_id: int, user_id: int, db: DbSession, user: CurrentUser) -> Response:
   membership.remove_member(db, product_id, user.id, user_id)
   return Response(status_code=204)
+
+
+@router.patch("/{user_id}/permissions")
+def update_permissions(
+  product_id: int,
+  user_id: int,
+  data: PermissionUpdate,
+  db: DbSession,
+  user: CurrentUser,
+) -> MemberRead:
+  return membership.replace_permissions(
+    db, product_id, user.id, user_id, data.permissions
+  )

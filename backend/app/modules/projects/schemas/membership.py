@@ -16,3 +16,8 @@ class MemberRead(BaseModel):
 class RoleUpdate(BaseModel):
   model_config = ConfigDict(extra="forbid")
   roles: set[RoleCode]
+
+
+class PermissionUpdate(BaseModel):
+  model_config = ConfigDict(extra="forbid")
+  permissions: set[PermissionCode]
