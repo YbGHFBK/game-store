@@ -1,0 +1,55 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.modules.catalog.models.product import Product, SystemRequirement
+from app.modules.catalog.models.reference import Category
+from app.modules.catalog.schemas.product import ProductCreate, ProductUpdate
+from app.modules.catalog.types import ProductStatus
+
+
+class UnknownCategoryError(Exception):
+  pass
+
+
+class ProductRepository:
+  def __init__(self, db: Session):
+    self.db = db
+
+  def get(self, product_id: int, *, lock: bool = False) -> Product | None:
+    stmt = select(Product).where(Product.id == product_id)
+    if lock:
+      stmt = stmt.with_for_update().execution_options(populate_existing=True)
+    return self.db.scalar(stmt)
+
+  def list(
+    self, status: ProductStatus | None = None, *, offset: int = 0, limit: int = 50
+  ) -> list[Product]:
+    stmt = select(Product).order_by(Product.id)
+    if status is not None:
+      stmt = stmt.where(Product.status == status)
+    return list(self.db.scalars(stmt.offset(offset).limit(limit)))
+
+  def create(self, owner_id: int, data: ProductCreate) -> Product:
+    item = Product(owner_user_id=owner_id)
+    self.update(item, data)
+    return item
+
+  def update(self, item: Product, data: ProductCreate | ProductUpdate) -> None:
+    values = data.model_dump(exclude_unset=isinstance(data, ProductUpdate))
+    ids = values.pop("category_ids", None)
+    requirements = values.pop("requirements", None)
+    if ids is not None:
+      categories = list(self.db.scalars(select(Category).where(Category.id.in_(ids))))
+      if len(categories) != len(ids):
+        raise UnknownCategoryError
+      item.categories = categories
+    for key, value in values.items():
+      setattr(item, key, value)
+    if requirements is not None:
+      # Remove previous rows before reusing a platform/type pair.
+      if item.id is not None:
+        item.requirements.clear()
+        self.db.flush()
+      item.requirements = [SystemRequirement(**entry) for entry in requirements]
+    self.db.add(item)
+    self.db.flush()
