@@ -96,3 +96,10 @@ def respond(
     item.status = "accepted" if accept else "declined"
     item.resolved_at = datetime.now(UTC)
     return snapshot(item)
+
+
+def revoke(db: Session, invitation_id: int, user_id: int) -> None:
+  with transaction(db):
+    item = pending(db, invitation_id, user_id, revoke=True)
+    item.status = "revoked"
+    item.resolved_at = datetime.now(UTC)
