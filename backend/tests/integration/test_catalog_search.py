@@ -13,7 +13,7 @@ def test_public_listing(client, actor, db_session):
     item = Product(
       owner_user_id=uid,
       title=title,
-      slug=title.lower().replace("%", "percent"),
+      slug=title.lower().replace("%", "percent").replace("_", "-"),
       product_type=kind,
       price=price,
       status=ProductStatus(status),
