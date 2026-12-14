@@ -41,3 +41,10 @@ def admin_update(db: Session, product_id: int, data: ProductUpdate) -> Product:
     item = get_product(db, product_id, lock=True)
     edit_product(db, item, data)
   return item
+
+
+def archive_product(db: Session, product_id: int) -> Product:
+  with transaction(db):
+    item = get_product(db, product_id, lock=True)
+    item.status = ProductStatus.ARCHIVED
+  return item
