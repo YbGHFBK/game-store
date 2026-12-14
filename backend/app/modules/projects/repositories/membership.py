@@ -38,3 +38,10 @@ class MembershipRepository:
       .limit(limit)
     )
     return list(self.db.scalars(stmt))
+
+  def members(self, product_id: int) -> list[Member]:
+    return list(
+      self.db.scalars(
+        select(Member).where(Member.product_id == product_id).order_by(Member.user_id)
+      )
+    )
