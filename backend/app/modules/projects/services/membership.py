@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session
 
 from app.api.errors import Forbidden, NotFound
 from app.db.transaction import transaction
-from app.modules.catalog.contracts import read_project
+from app.modules.catalog.contracts import get_owner_id
 from app.modules.projects.models.membership import Member
 from app.modules.projects.repositories.membership import MembershipRepository
 from app.modules.projects.schemas.membership import MemberRead
@@ -22,11 +22,11 @@ def describe(member: Member, owner_id: int) -> MemberRead:
 
 
 def list_members(db: Session, product_id: int, actor_id: int) -> list[MemberRead]:
-  project = read_project(db, product_id)
+  owner_id = get_owner_id(db, product_id)
   members = MembershipRepository(db).members(product_id)
   if not any(member.user_id == actor_id for member in members):
     raise Forbidden("Project membership required")
-  return [describe(member, project.owner_user_id) for member in members]
+  return [describe(member, owner_id) for member in members]
 
 
 def managed_member(db: Session, product_id: int, actor_id: int, user_id: int) -> Member:
@@ -92,8 +92,8 @@ def replace_permissions(
 
 def leave_project(db: Session, product_id: int, user_id: int) -> None:
   with transaction(db):
-    project = read_project(db, product_id, lock=True)
-    if project.owner_user_id == user_id:
+    owner_id = get_owner_id(db, product_id, lock=True)
+    if owner_id == user_id:
       raise Forbidden("Transfer ownership before leaving")
     repo = MembershipRepository(db)
     member = repo.get(product_id, user_id)
