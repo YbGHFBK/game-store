@@ -12,6 +12,7 @@ from app.modules.commerce.models import (
   payment,  # noqa: F401
 )
 from app.modules.distribution.models import (
+  download_log,  # noqa: F401
   library,  # noqa: F401
   product_file,  # noqa: F401
 )
