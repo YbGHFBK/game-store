@@ -9,15 +9,18 @@ from app.modules.catalog.schemas.offer import ProductOffer
 from app.modules.commerce.models.order import Order, OrderItem
 from app.modules.commerce.repositories.cart import CartRepository
 from app.modules.commerce.repositories.order import OrderRepository
+from app.modules.distribution.contracts import owned_products
 from app.modules.identity.contracts import lock_account
 
 
-def eligible_offers(db: Session, ids: list[int]) -> list[ProductOffer]:
+def eligible_offers(db: Session, user_id: int, ids: list[int]) -> list[ProductOffer]:
   if not ids:
     raise DomainError("Empty cart")
   offers = get_offers(db, ids, lock=True)
   if any(pid not in offers or not offers[pid].available for pid in ids):
     raise DomainError("Product unavailable")
+  if owned_products(db, user_id, ids):
+    raise DomainError("Product already owned")
   return [offers[pid] for pid in ids]
 
 
@@ -47,7 +50,7 @@ def checkout(db: Session, user_id: int, key: str) -> Order:
       return existing
     carts = CartRepository(db)
     cart = carts.get(user_id, lock=True)
-    offers = eligible_offers(db, carts.ids(cart) if cart else [])
+    offers = eligible_offers(db, user_id, carts.ids(cart) if cart else [])
     items, total = snapshot(offers)
     order = Order(user_id=user_id, idempotency_key=key, total_amount=total, items=items)
     orders.save(order)
