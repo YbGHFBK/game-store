@@ -1,0 +1,68 @@
+from decimal import Decimal
+
+from sqlalchemy import func, select, text
+from sqlalchemy.orm import Session
+
+from app.modules.commerce.models.order import Order
+from app.modules.commerce.models.payment import Payment
+from app.modules.commerce.schemas.statistics import (
+  DailySales,
+  Period,
+  ProductSales,
+  TopQuery,
+  Totals,
+)
+
+
+def paid(period: Period):
+  conditions = [Order.status == "paid", Payment.status == "succeeded"]
+  if period.start:
+    conditions.append(Payment.completed_at >= period.start)
+  if period.end:
+    conditions.append(Payment.completed_at < period.end)
+  return conditions
+
+
+def summary(db: Session, period: Period) -> Totals:
+  # Aggregate payments before any joins to individual items.
+  stmt = (
+    select(func.sum(Payment.amount), func.count())
+    .join(Order, Order.id == Payment.order_id)
+    .where(*paid(period))
+  )
+  amount, count = db.execute(stmt).one()
+  return Totals(
+    revenue=amount if amount is not None else Decimal("0.00"), order_count=count
+  )
+
+
+def daily(db: Session, period: Period) -> list[DailySales]:
+  day = func.date(func.timezone("UTC", Payment.completed_at))
+  stmt = (
+    select(day, func.sum(Payment.amount), func.count())
+    .join(Order, Order.id == Payment.order_id)
+    .where(*paid(period))
+    .group_by(day)
+    .order_by(day)
+  )
+  return [
+    DailySales(day=d, revenue=amount, order_count=count)
+    for d, amount, count in db.execute(stmt)
+  ]
+
+
+def top(db: Session, period: TopQuery) -> list[ProductSales]:
+  stmt = text("""
+ SELECT i.product_id, count(*) AS units, sum(i.final_price) AS revenue
+ FROM commerce.order_items AS i
+ JOIN commerce.orders AS o ON o.id=i.order_id AND o.status='paid'
+ JOIN commerce.payments AS p ON p.order_id=o.id AND p.status='succeeded'
+ WHERE p.completed_at >= coalesce(CAST(:start AS timestamptz), '-infinity'::timestamptz)
+ AND p.completed_at < coalesce(CAST(:end AS timestamptz), 'infinity'::timestamptz)
+ GROUP BY i.product_id
+ ORDER BY units DESC, revenue DESC, i.product_id
+ LIMIT :limit
+ """)
+  return [
+    ProductSales(**row) for row in db.execute(stmt, period.model_dump()).mappings()
+  ]
