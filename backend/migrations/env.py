@@ -8,6 +8,7 @@ from app.db.base import Base
 from app.modules.catalog.models import (  # noqa: F401
   product,
   reference,
+  review,  # noqa: F401
   wishlist,  # noqa: F401
 )
 from app.modules.commerce.models import (
