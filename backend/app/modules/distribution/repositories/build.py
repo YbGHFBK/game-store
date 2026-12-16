@@ -35,3 +35,13 @@ class BuildRepository:
   def deactivate(self, item: ProductFile) -> None:
     item.is_active = False
     self.db.flush()
+
+  def inactive(self, offset: int, limit: int) -> list[ProductFile]:
+    stmt = (
+      select(ProductFile)
+      .where(ProductFile.is_active.is_(False))
+      .order_by(ProductFile.id.desc())
+      .offset(offset)
+      .limit(limit)
+    )
+    return list(self.db.scalars(stmt))

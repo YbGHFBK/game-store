@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Form, UploadFile
+from fastapi import APIRouter, Form, Query, UploadFile
 
 from app.api.dependencies import DbSession, SettingsDep
 from app.modules.distribution.schemas.build import Activation, BuildRead
@@ -72,3 +72,13 @@ def withdraw(
   return build.change_activation(
     db, settings, file_id, data.is_active, project_id=product_id
   )
+
+
+@router.get("/admin/moderation/files", response_model=list[BuildRead])
+def inactive(
+  db: DbSession,
+  user: AdminUser,
+  offset: int = Query(0, ge=0, le=2147483647),
+  limit: int = Query(50, ge=1, le=100),
+):
+  return build.inactive(db, offset, limit)

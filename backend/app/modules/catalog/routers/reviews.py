@@ -44,3 +44,14 @@ def remove(review_id: int, db: DbSession, user: CurrentUser) -> Response:
 @router.patch("/admin/reviews/{review_id}", response_model=ReviewRead)
 def moderate(review_id: int, data: Visibility, db: DbSession, user: AdminUser):
   return review.moderate(db, review_id, data.is_visible)
+
+
+@router.get("/admin/reviews", response_model=list[ReviewRead])
+def admin_reviews(
+  db: DbSession,
+  user: AdminUser,
+  is_visible: bool | None = None,
+  offset: int = Query(0, ge=0, le=2147483647),
+  limit: int = Query(50, ge=1, le=100),
+):
+  return review.admin_page(db, is_visible, offset, limit)
