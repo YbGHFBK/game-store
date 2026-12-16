@@ -61,9 +61,7 @@ def cancel(db: Session, user_id: int, order_id: int) -> Order:
   with transaction(db):
     lock_account(db, user_id)
     order = OrderRepository(db).get(user_id, order_id, lock=True)
-    if order.status != "pending":
-      raise DomainError("Only pending orders can be cancelled")
-    order.status = "cancelled"
+    transition(order, "cancelled")
     return order
 
 
@@ -73,3 +71,9 @@ def history(db: Session, user_id: int, offset: int, limit: int) -> list[Order]:
 
 def detail(db: Session, user_id: int, order_id: int) -> Order:
   return OrderRepository(db).get(user_id, order_id)
+
+
+def transition(order: Order, target: str) -> None:
+  if order.status != "pending" or target not in {"paid", "cancelled"}:
+    raise DomainError("Invalid order transition")
+  order.status = target
