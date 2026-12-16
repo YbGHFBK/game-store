@@ -43,3 +43,10 @@ def remove(db: Session, uid: int, review_id: int) -> None:
   with transaction(db):
     repo = ReviewRepository(db)
     repo.remove(repo.locked(review_id, author_id=uid))
+
+
+def moderate(db: Session, review_id: int, visible: bool) -> Review:
+  with transaction(db):
+    item = ReviewRepository(db).locked(review_id)
+    item.is_visible = visible
+    return item

@@ -1,9 +1,14 @@
 from fastapi import APIRouter, Query, Response
 
 from app.api.dependencies import DbSession
-from app.modules.catalog.schemas.review import ReviewCreate, ReviewEdit, ReviewRead
+from app.modules.catalog.schemas.review import (
+  ReviewCreate,
+  ReviewEdit,
+  ReviewRead,
+  Visibility,
+)
 from app.modules.catalog.services import review
-from app.modules.identity.dependencies import CurrentUser
+from app.modules.identity.dependencies import AdminUser, CurrentUser
 
 router = APIRouter(tags=["Reviews"])
 
@@ -34,3 +39,8 @@ def edit(review_id: int, data: ReviewEdit, db: DbSession, user: CurrentUser):
 def remove(review_id: int, db: DbSession, user: CurrentUser) -> Response:
   review.remove(db, user.id, review_id)
   return Response(status_code=204)
+
+
+@router.patch("/admin/reviews/{review_id}", response_model=ReviewRead)
+def moderate(review_id: int, data: Visibility, db: DbSession, user: AdminUser):
+  return review.moderate(db, review_id, data.is_visible)

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 Rating = Annotated[int, Field(strict=True, ge=1, le=5)]
 Content = Annotated[str, Field(min_length=1, max_length=5000)]
@@ -37,3 +37,8 @@ class ReviewRead(BaseModel):
   is_visible: bool
   created_at: datetime
   updated_at: datetime
+
+
+class Visibility(BaseModel):
+  model_config = ConfigDict(extra="forbid")
+  is_visible: StrictBool
