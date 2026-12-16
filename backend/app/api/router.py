@@ -10,6 +10,7 @@ from app.modules.catalog.routers.products import router as products_router
 from app.modules.catalog.routers.references import (
   router as references_router,
 )
+from app.modules.catalog.routers.reviews import router as reviews_router
 from app.modules.catalog.routers.wishlist import router as wishlist_router
 from app.modules.commerce.routers.cart import router as cart_router
 from app.modules.commerce.routers.orders import router as orders_router
@@ -59,3 +60,5 @@ api_router.include_router(builds_router)
 api_router.include_router(downloads_router)
 
 api_router.include_router(wishlist_router)
+
+api_router.include_router(reviews_router)
