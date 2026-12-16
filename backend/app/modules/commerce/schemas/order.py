@@ -30,3 +30,7 @@ class OrderRead(BaseModel):
   items: list[OrderLine]
   created_at: datetime
   updated_at: datetime
+
+
+class AdminOrderRead(OrderRead):
+  user_id: int

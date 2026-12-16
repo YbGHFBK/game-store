@@ -37,3 +37,11 @@ class OrderRepository:
         .limit(limit)
       )
     )
+
+  def admin_page(self, status: str | None, offset: int, limit: int) -> list[Order]:
+    stmt = select(Order)
+    if status is not None:
+      stmt = stmt.where(Order.status == status)
+    return list(
+      self.db.scalars(stmt.order_by(Order.id.desc()).offset(offset).limit(limit))
+    )
