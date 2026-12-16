@@ -7,6 +7,7 @@ from app.db.transaction import transaction
 from app.modules.catalog.contracts import get_offer, get_offers
 from app.modules.commerce.repositories.cart import CartRepository
 from app.modules.commerce.schemas.cart import CartLine, CartRead
+from app.modules.distribution.contracts import has_entitlement
 from app.modules.identity.contracts import lock_account
 
 
@@ -18,6 +19,8 @@ def add(db: Session, user_id: int, product_id: int) -> None:
     offer = get_offer(db, product_id, lock=True)
     if offer is None or not offer.available:
       raise NotFound("Product not found")
+    if has_entitlement(db, user_id, product_id):
+      raise DomainError("Product already owned")
     if product_id in repo.ids(cart):
       raise DomainError("Product already in cart")
     repo.add(cart, product_id)
