@@ -42,3 +42,15 @@ def read(db: Session, user_id: int) -> CartRead:
       )
     )
   return CartRead(items=items, total_amount=total)
+
+
+def remove(db: Session, user_id: int, product_id: int | None = None) -> None:
+  with transaction(db):
+    lock_account(db, user_id)
+    repo = CartRepository(db)
+    cart = repo.get(user_id, lock=True)
+    ids = [product_id] if product_id is not None else None
+    if cart and repo.remove(cart, ids):
+      return
+    if product_id is not None:
+      raise NotFound("Cart item not found")
