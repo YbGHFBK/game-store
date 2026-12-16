@@ -4,9 +4,11 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from app.api.errors import Forbidden, NotFound
+from app.db.transaction import transaction
 from app.modules.distribution.contracts import has_entitlement
 from app.modules.distribution.models.product_file import ProductFile
 from app.modules.distribution.repositories.build import BuildRepository
+from app.modules.distribution.repositories.download import record_request
 from app.modules.distribution.services.storage import resolve_key
 
 
@@ -45,6 +47,8 @@ def requested_path(root: Path, item: ProductFile) -> Path:
 def prepare_download(
   db: Session, root: Path, user_id: int, file_id: int
 ) -> tuple[Path, str]:
-  item = authorized_file(db, user_id, file_id)
-  path = requested_path(root, item)
-  return path, f"product-{item.product_id}-build-{item.id}.zip"
+  with transaction(db):
+    item = authorized_file(db, user_id, file_id)
+    path = requested_path(root, item)
+    record_request(db, user_id, item.id)
+    return path, f"product-{item.product_id}-build-{item.id}.zip"
