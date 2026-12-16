@@ -52,3 +52,21 @@ def checkout(db: Session, user_id: int, key: str) -> Order:
     order = Order(user_id=user_id, idempotency_key=key, total_amount=total, items=items)
     orders.save(order)
     return order
+
+
+def cancel(db: Session, user_id: int, order_id: int) -> Order:
+  with transaction(db):
+    lock_account(db, user_id)
+    order = OrderRepository(db).get(user_id, order_id, lock=True)
+    if order.status != "pending":
+      raise DomainError("Only pending orders can be cancelled")
+    order.status = "cancelled"
+    return order
+
+
+def history(db: Session, user_id: int, offset: int, limit: int) -> list[Order]:
+  return OrderRepository(db).history(user_id, offset, limit)
+
+
+def detail(db: Session, user_id: int, order_id: int) -> Order:
+  return OrderRepository(db).get(user_id, order_id)
