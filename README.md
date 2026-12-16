@@ -314,7 +314,7 @@ game-store/
 | `cart_items`  | id PK, cart_id FK, product_id FK, added_at                                                      |
 | `orders`      | id PK, user_id FK, status, total_amount, currency, idempotency_key, created_at, updated_at      |
 | `order_items` | id PK, order_id FK, product_id FK, product_title, original_price, discount_percent, final_price |
-| `payments`    | id PK, order_id FK, amount, payment_method, status, transaction_id UQ, created_at, completed_at |
+| `payments`    | id PK, order_id FK, amount, payment_method, status, transaction_id UQ, idempotency_key, created_at, completed_at |
 
 ### Distribution — distribution
 
@@ -444,6 +444,22 @@ sequenceDiagram
 ```
 
 При ошибке выполняется rollback всей транзакции. Неуспешная имитация оплаты фиксируется отдельно без выдачи лицензий. Повторный запрос оплаты возвращает сохранённый результат. Ключ идемпотентности заказа уникален в пределах пользователя. Проверка доступности товара повторяется перед оплатой; цена берётся из снимка заказа. RabbitMQ, HTTP-вызовы между модулями и распределённые транзакции не требуются.
+
+#### Пример покупки в v0.4.0
+
+Все запросы выполняются с access-токеном покупателя. В примере продукт 15 опубликован, а 42 — идентификатор, полученный при оформлении заказа.
+
+| Запрос | Тело JSON | Результат |
+|---|---|---|
+| `POST /api/v1/cart/items` | `{"product_id":15}` | Корзина с актуальной суммой в RUB |
+| `POST /api/v1/orders` | `{"idempotency_key":"checkout-1"}` | Заказ со статусом `pending` и снимками цен |
+| `POST /api/v1/orders/42/payments` | `{"idempotency_key":"attempt-1","payment_method":"mock_decline"}` | Учебный отказ, попытка получает статус `failed` |
+| `POST /api/v1/orders/42/payments` | `{"idempotency_key":"attempt-2","payment_method":"mock"}` | Попытка получает статус `succeeded`, заказ переходит в `paid` |
+| `GET /api/v1/library/15` | — | После покупки поле `owned` равно `true` |
+
+Для повторной отправки того же запроса сохраните ключ. Для новой операции создайте новый ключ, например UUID. У попытки оплаты ключ уникален в пределах заказа. Повтор с другим способом оплаты и прежним ключом возвращает HTTP 409. После успешной оплаты новый ключ возвращает сохранённый успешный платёж. Имитация не обращается в банк.
+
+Корзина сохраняется до оплаты. Снятые с публикации позиции помечаются как недоступные и исключаются из суммы. Перед оформлением их нужно удалить. Успешная оплата удаляет только купленные позиции. Товары, добавленные позже, остаются в корзине. Проверить историю попыток можно через `GET /api/v1/orders/42/payments`.
 
 ### Публикация и скачивание
 
