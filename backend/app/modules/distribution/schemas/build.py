@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StrictBool
 
 
 class BuildRead(BaseModel):
@@ -14,3 +14,8 @@ class BuildRead(BaseModel):
   checksum_sha256: str
   is_active: bool
   created_at: datetime
+
+
+class Activation(BaseModel):
+  model_config = ConfigDict(extra="forbid")
+  is_active: StrictBool

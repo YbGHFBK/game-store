@@ -1,11 +1,12 @@
 from app.modules.identity.roles import UserRole
 
 
-def test_review_cycle(team, actor, client, ready_card):
+def test_review_cycle(team, actor, client, ready_card, approved_build):
   path, _, owner, _, developer = team
   _, admin = actor("moderator", UserRole.ADMIN)
   base = path.replace("/projects/", "/admin/products/")
   submit = path + "/submit-review"
+  approved_build(path, admin)
   assert client.post(submit, headers=owner).status_code == 409
   assert client.patch(path, headers=developer, json=ready_card).status_code == 200
   assert client.post(submit, headers=owner).json()["status"] == "pending_review"
@@ -36,10 +37,11 @@ def test_review_cycle(team, actor, client, ready_card):
   assert client.post(submit, headers=owner).status_code == 409
 
 
-def test_only_authorized_review(team, actor, client, ready_card):
+def test_only_authorized_review(team, actor, client, ready_card, approved_build):
   path, _, owner, uid, user = team
   _, admin = actor("admin", UserRole.ADMIN)
   publish = path.replace("/projects/", "/admin/products/") + "/publish"
+  approved_build(path, admin)
   assert client.post(publish, headers=admin).status_code == 409
   assert client.post(path + "/archive", headers=user).status_code == 403
   assert client.post(path + "/submit-review", headers=user).status_code == 403

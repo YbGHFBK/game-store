@@ -159,7 +159,9 @@ def test_cancelled_order_cannot_be_paid(client, shop):
   assert client.get(LIB, headers=headers).json() == []
 
 
-def test_published_project_to_library(client, project, actor, ready_card):
+def test_published_project_to_library(
+  client, project, actor, ready_card, approved_build
+):
   from app.modules.identity.roles import UserRole
 
   pid, _, owner = project("strategy")
@@ -172,6 +174,7 @@ def test_published_project_to_library(client, project, actor, ready_card):
     ).status_code
     == 200
   )
+  approved_build(path, admin)
   assert client.post(path + "/submit-review", headers=owner).status_code == 200
   assert (
     client.post(f"/api/v1/admin/products/{pid}/publish", headers=admin).status_code

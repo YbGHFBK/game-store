@@ -53,12 +53,15 @@ def test_catalog_filters_use_payable_price(db_session, actor, client):
   assert client.get(url + "?sort=price_desc").json()[0]["slug"] == "two"
 
 
-def test_price_grant_preserves_publication(team, actor, client, ready_card):
+def test_price_grant_preserves_publication(
+  team, actor, client, ready_card, approved_build
+):
   from app.modules.identity.roles import UserRole
 
   path, _, owner, uid, user = team
   _, admin = actor("moderator", UserRole.ADMIN)
   assert client.patch(path, headers=owner, json=ready_card).status_code == 200
+  approved_build(path, admin)
   assert client.post(path + "/submit-review", headers=owner).status_code == 200
   assert (
     client.post(

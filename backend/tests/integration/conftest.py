@@ -193,3 +193,34 @@ def live_cart(independent_sessions):
     db.commit()
     add(db, user.id, product.id)
     return user.id, product.id
+
+
+@pytest.fixture
+def build_data(tmp_path, monkeypatch):
+  from io import BytesIO
+  from zipfile import ZipFile
+
+  monkeypatch.setattr(get_settings(), "storage_root", tmp_path)
+  stream = BytesIO()
+  with ZipFile(stream, "w") as archive:
+    archive.writestr("demo.txt", "Game Store")
+  return stream.getvalue()
+
+
+@pytest.fixture
+def approved_build(client, build_data):
+  def create(path, admin):
+    base = path.replace("/projects/", "/admin/products/")
+    response = client.post(
+      base + "/files",
+      headers=admin,
+      data={"version": "1.0", "platform": "windows"},
+      files={"file": ("demo.zip", build_data)},
+    )
+    assert response.status_code == 201, response.text
+    url = f"/api/v1/admin/files/{response.json()['id']}"
+    result = client.patch(url, headers=admin, json={"is_active": True})
+    assert result.status_code == 200, result.text
+    return result.json()
+
+  return create
