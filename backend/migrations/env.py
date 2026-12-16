@@ -10,6 +10,7 @@ from app.modules.commerce.models import (
   cart,  # noqa: F401
   order,  # noqa: F401
 )
+from app.modules.distribution.models import library  # noqa: F401
 from app.modules.identity.models import refresh_token, user  # noqa: F401
 from app.modules.projects.models import audit_log, invitation, membership  # noqa: F401
 
