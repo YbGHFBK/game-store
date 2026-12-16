@@ -15,6 +15,7 @@ from app.modules.catalog.routers.wishlist import router as wishlist_router
 from app.modules.commerce.routers.cart import router as cart_router
 from app.modules.commerce.routers.orders import router as orders_router
 from app.modules.commerce.routers.payments import router as payments_router
+from app.modules.commerce.routers.statistics import router as statistics_router
 from app.modules.distribution.routers.builds import router as builds_router
 from app.modules.distribution.routers.downloads import router as downloads_router
 from app.modules.distribution.routers.library import router as library_router
@@ -62,3 +63,5 @@ api_router.include_router(downloads_router)
 api_router.include_router(wishlist_router)
 
 api_router.include_router(reviews_router)
+
+api_router.include_router(statistics_router)
