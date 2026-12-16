@@ -110,3 +110,86 @@ def ready_card(db_session):
       {"platform": "PC", "requirement_type": "minimum", "memory_mb": 512}
     ],
   }
+
+
+@pytest.fixture
+def shop(db_session, actor, client):
+  from app.modules.catalog.models.product import Product
+
+  seller, _ = actor("seller")
+  uid, headers = actor("buyer")
+  items = [
+    Product(
+      owner_user_id=seller,
+      title=slug,
+      slug=slug,
+      product_type="game",
+      status="published",
+      price=price,
+      discount_percent=discount,
+    )
+    for slug, price, discount in [
+      ("alpha", "1.01", 50),
+      ("beta", "2.01", 50),
+      ("gamma", "0.00", 0),
+    ]
+  ]
+  db_session.add_all(items)
+  db_session.commit()
+
+  def add(item):
+    return client.post(
+      "/api/v1/cart/items", headers=headers, json={"product_id": item.id}
+    )
+
+  return uid, headers, items, add
+
+
+@pytest.fixture
+def race(independent_sessions):
+  from concurrent.futures import ThreadPoolExecutor
+  from threading import Barrier
+
+  from app.api.errors import DomainError
+
+  def run(first, second):
+    gate = Barrier(2)
+
+    def attempt(fn):
+      with independent_sessions() as db:
+        gate.wait(timeout=10)
+        try:
+          return fn(db)
+        except DomainError as exc:
+          return exc.status
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+      return list(pool.map(attempt, (first, second)))
+
+  return run
+
+
+@pytest.fixture
+def live_cart(independent_sessions):
+  from app.modules.catalog.models.product import Product
+  from app.modules.commerce.services.cart import add
+
+  suffix = uuid4().hex
+  with independent_sessions() as db:
+    user = User(
+      username=suffix[:16], email=suffix + "@example.com", password_hash="unused"
+    )
+    db.add(user)
+    db.flush()
+    product = Product(
+      owner_user_id=user.id,
+      title="Live",
+      slug=suffix,
+      product_type="game",
+      price=10,
+      status="published",
+    )
+    db.add(product)
+    db.commit()
+    add(db, user.id, product.id)
+    return user.id, product.id
