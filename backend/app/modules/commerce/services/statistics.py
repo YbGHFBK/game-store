@@ -8,6 +8,7 @@ from app.modules.commerce.schemas.statistics import (
   TopQuery,
   Totals,
 )
+from app.modules.projects.contracts import require_sales_access
 
 
 def summary(db: Session, period: Period) -> Totals:
@@ -20,3 +21,10 @@ def sales(db: Session, period: Period) -> list[DailySales]:
 
 def top_products(db: Session, period: TopQuery) -> list[ProductSales]:
   return statistics.top(db, period)
+
+
+def project_totals(
+  db: Session, period: Period, product_id: int, user_id: int
+) -> Totals:
+  require_sales_access(db, product_id, user_id)
+  return statistics.project_totals(db, period, product_id)
