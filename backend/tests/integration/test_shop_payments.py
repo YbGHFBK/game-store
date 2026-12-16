@@ -157,3 +157,62 @@ def test_cancelled_order_cannot_be_paid(client, shop):
   )
   assert client.get(path + "/payments", headers=headers).json() == []
   assert client.get(LIB, headers=headers).json() == []
+
+
+def test_published_project_to_library(client, project, actor, ready_card):
+  from app.modules.identity.roles import UserRole
+
+  pid, _, owner = project("strategy")
+  _, admin = actor("admin", UserRole.ADMIN)
+  _, buyer = actor("buyer")
+  path = f"/api/v1/projects/{pid}"
+  assert (
+    client.patch(
+      path, headers=owner, json={**ready_card, "price": "49.99", "discount_percent": 20}
+    ).status_code
+    == 200
+  )
+  assert client.post(path + "/submit-review", headers=owner).status_code == 200
+  assert (
+    client.post(f"/api/v1/admin/products/{pid}/publish", headers=admin).status_code
+    == 200
+  )
+  assert client.get(f"/api/v1/products/{pid}").json()["final_price"] == "39.99"
+  assert (
+    client.post(CART + "/items", headers=buyer, json={"product_id": pid}).json()[
+      "total_amount"
+    ]
+    == "39.99"
+  )
+  oid = client.post(ORDERS, headers=buyer, json={"idempotency_key": "order"}).json()[
+    "id"
+  ]
+  assert (
+    client.post(
+      f"{ORDERS}/{oid}/payments", headers=buyer, json={"idempotency_key": "attempt"}
+    ).json()["amount"]
+    == "39.99"
+  )
+  assert client.get(f"{LIB}/{pid}", headers=buyer).json()["owned"] is True
+  assert client.get(f"{LIB}/{pid}", headers=owner).json()["owned"] is False
+
+
+def test_failure_after_cart_removal(shop, db_session, monkeypatch):
+  uid, _, (a, _, _), add = shop
+  add(a)
+  oid = checkout(db_session, uid, "rollback").id
+  real = payment.finalize
+
+  def fail(db, order):
+    real(db, order)
+    assert not read(db, uid).items
+    raise RuntimeError("Late failure")
+
+  with monkeypatch.context() as patch:
+    patch.setattr(payment, "finalize", fail)
+    with pytest.raises(RuntimeError, match="Late failure"):
+      payment.pay(db_session, uid, oid, "pay")
+  assert not has_entitlement(db_session, uid, a.id)
+  assert len(read(db_session, uid).items) == 1
+  assert not PaymentRepository(db_session).history(oid, 0, 10)
+  assert payment.pay(db_session, uid, oid, "pay").status == "succeeded"
