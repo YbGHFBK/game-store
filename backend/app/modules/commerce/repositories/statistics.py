@@ -3,7 +3,7 @@ from decimal import Decimal
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.modules.commerce.models.order import Order
+from app.modules.commerce.models.order import Order, OrderItem
 from app.modules.commerce.models.payment import Payment
 from app.modules.commerce.schemas.statistics import (
   DailySales,
@@ -66,3 +66,18 @@ def top(db: Session, period: TopQuery) -> list[ProductSales]:
   return [
     ProductSales(**row) for row in db.execute(stmt, period.model_dump()).mappings()
   ]
+
+
+def project_totals(db: Session, period: Period, product_id: int) -> Totals:
+  # Only this project's order lines may contribute to its revenue.
+  stmt = (
+    select(func.sum(OrderItem.final_price), func.count())
+    .select_from(OrderItem)
+    .join(Order, Order.id == OrderItem.order_id)
+    .join(Payment, Payment.order_id == Order.id)
+    .where(OrderItem.product_id == product_id, *paid(period))
+  )
+  amount, count = db.execute(stmt).one()
+  return Totals(
+    revenue=amount if amount is not None else Decimal("0.00"), order_count=count
+  )
