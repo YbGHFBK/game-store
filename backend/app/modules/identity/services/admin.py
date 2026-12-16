@@ -2,6 +2,7 @@ from psycopg.errors import UniqueViolation
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.errors import NotFound
 from app.core.security import hash_password
 from app.modules.identity.models.user import User
 from app.modules.identity.repositories.user import UserRepository
@@ -35,4 +36,15 @@ def create_admin(session: Session, data: UserCreate) -> User:
 
     raise
 
+  return user
+
+
+def users(db: Session, offset: int, limit: int) -> list[User]:
+  return UserRepository(db).page(offset, limit)
+
+
+def detail(db: Session, user_id: int) -> User:
+  user = UserRepository(db).get_by_id(user_id)
+  if user is None:
+    raise NotFound("User not found")
   return user

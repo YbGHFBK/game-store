@@ -22,6 +22,7 @@ from app.modules.commerce.routers.statistics import router as statistics_router
 from app.modules.distribution.routers.builds import router as builds_router
 from app.modules.distribution.routers.downloads import router as downloads_router
 from app.modules.distribution.routers.library import router as library_router
+from app.modules.identity.routers.admin_users import router as admin_users_router
 from app.modules.identity.routers.auth import router as auth_router
 from app.modules.identity.routers.users import router as users_router
 from app.modules.projects.routers.invitations import router as invitations_router
@@ -70,3 +71,5 @@ api_router.include_router(reviews_router)
 api_router.include_router(statistics_router)
 
 api_router.include_router(project_statistics_router)
+
+api_router.include_router(admin_users_router)

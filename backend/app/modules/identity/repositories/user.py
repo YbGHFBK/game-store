@@ -58,3 +58,8 @@ class UserRepository:
   def update_password(self, user: User, password_hash: str) -> None:
     user.password_hash = password_hash
     self.session.flush()
+
+  def page(self, offset: int, limit: int) -> list[User]:
+    return list(
+      self.session.scalars(select(User).order_by(User.id).offset(offset).limit(limit))
+    )
