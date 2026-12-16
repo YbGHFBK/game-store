@@ -45,6 +45,9 @@ def test_reviews(shop, actor, client, db_session):
   )
   assert client.get(url).json() == [] and client.get(card).json()["review_count"] == 0
   assert client.get(card).json()["average_rating"] is None
+  hidden = client.get("/api/v1/admin/reviews?is_visible=false", headers=admin).json()
+  assert [entry["id"] for entry in hidden] == [review["id"]]
+  assert client.get("/api/v1/admin/reviews?is_visible=true", headers=admin).json() == []
   assert (
     client.patch(moderate, headers=admin, json={"is_visible": True}).status_code == 200
   )
