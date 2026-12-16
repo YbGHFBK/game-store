@@ -79,3 +79,28 @@ def test_weighted_rating(shop, actor, client, db_session):
   c.status = "archived"
   db_session.commit()
   assert [x["id"] for x in ranked()] == [a.id, b.id]
+
+
+def test_unrated_product_uses_visible_catalog_mean(shop, actor, client, db_session):
+  _, _, (unrated, low, high), _ = shop
+  uid, _ = actor("reader")
+  _, admin = actor("moderator", UserRole.ADMIN)
+  hidden = Review(user_id=uid, product_id=high.id, rating=5, content="Highest")
+  db_session.add_all(
+    [hidden, Review(user_id=uid, product_id=low.id, rating=1, content="Lowest")]
+  )
+  db_session.commit()
+
+  def ranked():
+    return client.get(URL + "?sort=rating").json()
+
+  assert [p["id"] for p in ranked()] == [high.id, unrated.id, low.id]
+  assert client.get(URL + "?sort=rating&page=2&limit=1").json()[0]["id"] == unrated.id
+  assert (
+    client.patch(
+      f"/api/v1/admin/reviews/{hidden.id}", headers=admin, json={"is_visible": False}
+    ).status_code
+    == 200
+  )
+  assert [p["id"] for p in ranked()] == [unrated.id, low.id, high.id]
+  assert ranked()[0]["average_rating"] is None
