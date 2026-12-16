@@ -9,6 +9,7 @@ from app.modules.catalog.schemas.offer import ProductOffer
 from app.modules.commerce.models.order import Order, OrderItem
 from app.modules.commerce.repositories.cart import CartRepository
 from app.modules.commerce.repositories.order import OrderRepository
+from app.modules.identity.contracts import lock_account
 
 
 def eligible_offers(db: Session, ids: list[int]) -> list[ProductOffer]:
@@ -39,9 +40,13 @@ def snapshot(offers: list[ProductOffer]) -> tuple[list[OrderItem], Decimal]:
 
 def checkout(db: Session, user_id: int, key: str) -> Order:
   with transaction(db):
+    lock_account(db, user_id)
     orders = OrderRepository(db)
+    existing = orders.find(user_id, key)
+    if existing is not None:
+      return existing
     carts = CartRepository(db)
-    cart = carts.get(user_id)
+    cart = carts.get(user_id, lock=True)
     offers = eligible_offers(db, carts.ids(cart) if cart else [])
     items, total = snapshot(offers)
     order = Order(user_id=user_id, idempotency_key=key, total_amount=total, items=items)
