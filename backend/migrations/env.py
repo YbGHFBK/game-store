@@ -9,6 +9,7 @@ from app.modules.catalog.models import product, reference  # noqa: F401
 from app.modules.commerce.models import (
   cart,  # noqa: F401
   order,  # noqa: F401
+  payment,  # noqa: F401
 )
 from app.modules.distribution.models import library  # noqa: F401
 from app.modules.identity.models import refresh_token, user  # noqa: F401
