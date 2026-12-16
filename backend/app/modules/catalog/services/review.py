@@ -50,3 +50,9 @@ def moderate(db: Session, review_id: int, visible: bool) -> Review:
     item = ReviewRepository(db).locked(review_id)
     item.is_visible = visible
     return item
+
+
+def admin_page(
+  db: Session, visible: bool | None, offset: int, limit: int
+) -> list[Review]:
+  return ReviewRepository(db).admin_page(visible, offset, limit)

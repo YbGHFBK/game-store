@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.identity.models.user import User
+from app.modules.identity.roles import UserRole
 
 
 class UserRepository:
@@ -58,3 +59,17 @@ class UserRepository:
   def update_password(self, user: User, password_hash: str) -> None:
     user.password_hash = password_hash
     self.session.flush()
+
+  def page(self, offset: int, limit: int) -> list[User]:
+    return list(
+      self.session.scalars(select(User).order_by(User.id).offset(offset).limit(limit))
+    )
+
+  def lock_active_admins(self) -> set[int]:
+    stmt = (
+      select(User.id)
+      .where(User.role == UserRole.ADMIN, User.is_active)
+      .order_by(User.id)
+      .with_for_update()
+    )
+    return set(self.session.scalars(stmt))

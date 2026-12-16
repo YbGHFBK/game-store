@@ -1,12 +1,12 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.dependencies import DbSession
 from app.modules.catalog.schemas.product import ProjectRead
 from app.modules.catalog.services.moderation import moderate
-from app.modules.catalog.services.product import archive_product
+from app.modules.catalog.services.product import archive_product, list_products
 from app.modules.catalog.types import ProductStatus
-from app.modules.identity.dependencies import require_admin
+from app.modules.identity.dependencies import AdminUser, require_admin
 from app.modules.projects.dependencies import require_project_permission
 from app.modules.projects.types import PermissionCode
 
@@ -47,3 +47,13 @@ def publish(product_id: int, db: DbSession) -> ProjectRead:
 )
 def reject(product_id: int, data: Rejection, db: DbSession) -> ProjectRead:
   return moderate(db, product_id, ProductStatus.REJECTED, data.reason)
+
+
+@router.get("/admin/moderation/products", response_model=list[ProjectRead])
+def queue(
+  db: DbSession,
+  user: AdminUser,
+  offset: int = Query(0, ge=0, le=2147483647),
+  limit: int = Query(50, ge=1, le=100),
+):
+  return list_products(db, ProductStatus.PENDING_REVIEW, offset, limit)

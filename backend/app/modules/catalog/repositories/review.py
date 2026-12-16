@@ -36,3 +36,11 @@ class ReviewRepository:
 
   def remove(self, item: Review) -> None:
     self.db.delete(item)
+
+  def admin_page(self, visible: bool | None, offset: int, limit: int) -> list[Review]:
+    stmt = select(Review)
+    if visible is not None:
+      stmt = stmt.where(Review.is_visible == visible)
+    return list(
+      self.db.scalars(stmt.order_by(Review.id.desc()).offset(offset).limit(limit))
+    )

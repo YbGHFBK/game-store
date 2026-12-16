@@ -86,3 +86,7 @@ def change_activation(
       if not has_active_build(db, pid):
         withdraw_without_build(db, pid)
     return BuildRead.model_validate(item)
+
+
+def inactive(db: Session, offset: int, limit: int) -> list[ProductFile]:
+  return BuildRepository(db).inactive(offset, limit)
