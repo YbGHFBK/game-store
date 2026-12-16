@@ -1,5 +1,6 @@
 import re
 from contextlib import contextmanager
+from hashlib import sha256
 from pathlib import Path
 from typing import BinaryIO
 from uuid import uuid4
@@ -42,6 +43,7 @@ def store(root: Path, stream: BinaryIO, limit: int):
   path.parent.mkdir(parents=True, exist_ok=True)
   output = path.open("xb")
   try:
+    digest = sha256()
     size = 0
     with output:
       while chunk := stream.read(min(CHUNK, limit - size + 1)):
@@ -49,9 +51,10 @@ def store(root: Path, stream: BinaryIO, limit: int):
         if size > limit:
           raise TooLarge("Build exceeds size limit")
         output.write(chunk)
+        digest.update(chunk)
     if not size or not is_zipfile(path):
       raise InvalidArchive("ZIP archive required")
-    yield key
+    yield key, size, digest.hexdigest()
   except BaseException:
     path.unlink(missing_ok=True)
     raise
