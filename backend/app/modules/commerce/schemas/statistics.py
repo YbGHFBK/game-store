@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Self
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 
 class Period(BaseModel):
@@ -25,3 +25,14 @@ class Totals(BaseModel):
 
 class DailySales(Totals):
   day: date
+
+
+class TopQuery(Period):
+  limit: int = Field(default=10, ge=1, le=100)
+
+
+class ProductSales(BaseModel):
+  product_id: int
+  units: int
+  revenue: Decimal
+  currency: str = "RUB"
