@@ -110,3 +110,36 @@ def ready_card(db_session):
       {"platform": "PC", "requirement_type": "minimum", "memory_mb": 512}
     ],
   }
+
+
+@pytest.fixture
+def shop(db_session, actor, client):
+  from app.modules.catalog.models.product import Product
+
+  seller, _ = actor("seller")
+  uid, headers = actor("buyer")
+  items = [
+    Product(
+      owner_user_id=seller,
+      title=slug,
+      slug=slug,
+      product_type="game",
+      status="published",
+      price=price,
+      discount_percent=discount,
+    )
+    for slug, price, discount in [
+      ("alpha", "1.01", 50),
+      ("beta", "2.01", 50),
+      ("gamma", "0.00", 0),
+    ]
+  ]
+  db_session.add_all(items)
+  db_session.commit()
+
+  def add(item):
+    return client.post(
+      "/api/v1/cart/items", headers=headers, json={"product_id": item.id}
+    )
+
+  return uid, headers, items, add
