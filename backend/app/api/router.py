@@ -10,6 +10,7 @@ from app.modules.catalog.routers.products import router as products_router
 from app.modules.catalog.routers.references import (
   router as references_router,
 )
+from app.modules.commerce.routers.cart import router as cart_router
 from app.modules.identity.routers.auth import router as auth_router
 from app.modules.identity.routers.users import router as users_router
 from app.modules.projects.routers.invitations import router as invitations_router
@@ -38,3 +39,5 @@ api_router.include_router(moderation_router)
 api_router.include_router(products_router)
 
 api_router.include_router(images_router)
+
+api_router.include_router(cart_router)
