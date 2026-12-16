@@ -5,10 +5,12 @@ from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
 from app.api.dependencies import DbSession
+from app.api.errors import DomainError, domain_error_response
 from app.api.router import api_router
 
 app = FastAPI(title="Game Store")
 app.include_router(api_router)
+app.add_exception_handler(DomainError, domain_error_response)
 
 
 @app.exception_handler(RequestValidationError)

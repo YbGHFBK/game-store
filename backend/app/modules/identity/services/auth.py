@@ -54,9 +54,6 @@ def authenticate_user(session: Session, username: str, password: str) -> User:
   if user is None or not password_matches or not user.is_active:
     raise InvalidCredentialsError
 
-  if user is None or not password_matches or not user.is_active:
-    raise InvalidCredentialsError
-
   locked_user = UserRepository(session).get_for_update(user.id)
 
   if (

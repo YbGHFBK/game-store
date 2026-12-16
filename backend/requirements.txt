@@ -12,3 +12,5 @@ email-validator
 
 pwdlib[argon2]
 PyJWT>=2.10,<3
+python-multipart>=0.0.20
+Pillow>=11.3.0

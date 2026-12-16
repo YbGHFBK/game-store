@@ -2,11 +2,10 @@ from fastapi import APIRouter, HTTPException, Response, status
 
 from app.api.dependencies import DbSession
 from app.modules.identity.dependencies import CurrentUser
-from app.modules.identity.schemas.user import UserRead, UserUpdate
+from app.modules.identity.schemas.user import PasswordChange, UserRead, UserUpdate
 from app.modules.identity.services.auth import UserAlreadyExistsError
 from app.modules.identity.services.user import (
   IncorrectPasswordError,
-  PasswordChange,
   change_password,
   update_profile,
 )
