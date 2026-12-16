@@ -20,7 +20,9 @@ def picture(fmt="PNG"):
   return out.getvalue()
 
 
-def test_image_lifecycle(client, team, actor, storage, ready_card, project):
+def test_image_lifecycle(
+  client, team, actor, storage, ready_card, project, approved_build
+):
   path, _, owner, _, developer = team
   _, admin = actor("moderator", UserRole.ADMIN)
   other, _, other_owner = project("separate")
@@ -51,6 +53,7 @@ def test_image_lifecycle(client, team, actor, storage, ready_card, project):
   url = f"{public}/images/{iid}"
   assert client.get(url).status_code == 404
   assert client.patch(path, headers=owner, json=ready_card).status_code == 200
+  approved_build(path, admin)
   assert client.post(path + "/submit-review", headers=owner).status_code == 200
   assert client.post(base + "/publish", headers=admin).status_code == 200
   assert client.get(public).json()["images"][0]["url"] == url

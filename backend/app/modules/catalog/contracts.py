@@ -90,3 +90,10 @@ def require_build_review(db: Session, product_id: int) -> None:
   if item.status in {ProductStatus.PUBLISHED, ProductStatus.PENDING_REVIEW}:
     item.status = ProductStatus.DRAFT
     item.moderation_reason = None
+
+
+def withdraw_without_build(db: Session, product_id: int) -> None:
+  """Called under the product lock after the last active file is withdrawn."""
+  item = get_product(db, product_id, lock=True)
+  if item.status == ProductStatus.PUBLISHED:
+    item.status = ProductStatus.DRAFT
