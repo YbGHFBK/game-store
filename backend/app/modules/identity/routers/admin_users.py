@@ -2,7 +2,7 @@ from fastapi import APIRouter, Query
 
 from app.api.dependencies import DbSession
 from app.modules.identity.dependencies import AdminUser
-from app.modules.identity.schemas.user import UserRead
+from app.modules.identity.schemas.user import AccountState, UserRead
 from app.modules.identity.services import admin
 
 router = APIRouter(prefix="/admin/users", tags=["Admin users"])
@@ -21,3 +21,8 @@ def listing(
 @router.get("/{user_id}", response_model=UserRead)
 def detail(user_id: int, db: DbSession, user: AdminUser):
   return admin.detail(db, user_id)
+
+
+@router.patch("/{user_id}", response_model=UserRead)
+def change_state(user_id: int, data: AccountState, db: DbSession, user: AdminUser):
+  return admin.set_active(db, user.id, user_id, data.is_active)
