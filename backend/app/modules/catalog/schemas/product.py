@@ -113,3 +113,8 @@ class ProjectRead(ProductRead):
   owner_user_id: int
   status: ProductStatus
   moderation_reason: str | None
+
+
+class PublicProductRead(ProductRead):
+  average_rating: Decimal | None
+  review_count: int

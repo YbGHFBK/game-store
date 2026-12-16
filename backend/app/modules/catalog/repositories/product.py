@@ -1,8 +1,9 @@
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, with_expression
 
 from app.modules.catalog.models.product import Product, SystemRequirement
 from app.modules.catalog.models.reference import Category
+from app.modules.catalog.models.review import Review
 from app.modules.catalog.schemas.product import ProductCreate, ProductUpdate
 from app.modules.catalog.schemas.search import CatalogQuery
 from app.modules.catalog.types import ProductStatus
@@ -10,6 +11,44 @@ from app.modules.catalog.types import ProductStatus
 
 class UnknownCategoryError(Exception):
   pass
+
+
+def rated_products(*, rank: bool = False):
+  stats = (
+    select(
+      Review.product_id,
+      func.count().label("votes"),
+      func.avg(Review.rating).label("average"),
+      func.sum(Review.rating).label("points"),
+    )
+    .where(Review.is_visible)
+    .group_by(Review.product_id)
+    .subquery()
+  )
+  votes = func.coalesce(stats.c.votes, 0)
+  stmt = (
+    select(Product)
+    .outerjoin(stats, stats.c.product_id == Product.id)
+    .where(Product.status == ProductStatus.PUBLISHED)
+    .options(
+      with_expression(Product.average_rating, func.round(stats.c.average, 2)),
+      with_expression(Product.review_count, votes),
+    )
+    .execution_options(populate_existing=True)
+  )
+  if rank:
+    # Each visible rating contributes once, independently of the current search.
+    global_mean = (
+      select(func.avg(Review.rating))
+      .join(Product, Product.id == Review.product_id)
+      .where(Review.is_visible, Product.status == ProductStatus.PUBLISHED)
+      .correlate(None)
+      .scalar_subquery()
+    )
+    weight = 50
+    score = (func.coalesce(stats.c.points, 0) + weight * global_mean) / (votes + weight)
+    stmt = stmt.order_by(score.desc())
+  return stmt
 
 
 class ProductRepository:
@@ -61,7 +100,7 @@ class ProductRepository:
     )
 
   def published(self, query: CatalogQuery) -> list[Product]:
-    stmt = select(Product).where(Product.status == ProductStatus.PUBLISHED)
+    stmt = rated_products(rank=query.sort == "rating")
     if query.search:
       stmt = stmt.where(Product.title.icontains(query.search, autoescape=True))
     if query.product_type:
@@ -80,7 +119,7 @@ class ProductRepository:
       "price_desc": payable.desc(),
       "newest": Product.created_at.desc(),
     }
-    if query.sort != "id":
+    if query.sort not in {"id", "rating"}:
       stmt = stmt.order_by(sort[query.sort])
     stmt = stmt.order_by(Product.id)
     return list(
@@ -88,11 +127,7 @@ class ProductRepository:
     )
 
   def published_by_id(self, product_id: int) -> Product | None:
-    return self.db.scalar(
-      select(Product).where(
-        Product.id == product_id, Product.status == ProductStatus.PUBLISHED
-      )
-    )
+    return self.db.scalar(rated_products().where(Product.id == product_id))
 
   def offer_rows(self, ids: list[int], *, lock: bool):
     stmt = (
