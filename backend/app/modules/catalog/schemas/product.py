@@ -116,5 +116,5 @@ class ProjectRead(ProductRead):
 
 
 class PublicProductRead(ProductRead):
-  average_rating: Decimal | None
-  review_count: int
+  average_rating: Decimal | None = None
+  review_count: int = 0

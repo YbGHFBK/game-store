@@ -1,5 +1,5 @@
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, with_expression
+from sqlalchemy.orm import Session
 
 from app.modules.catalog.models.product import Product, SystemRequirement
 from app.modules.catalog.models.reference import Category
@@ -27,14 +27,9 @@ def rated_products(*, rank: bool = False):
   )
   votes = func.coalesce(stats.c.votes, 0)
   stmt = (
-    select(Product)
+    select(Product, func.round(stats.c.average, 2), votes)
     .outerjoin(stats, stats.c.product_id == Product.id)
     .where(Product.status == ProductStatus.PUBLISHED)
-    .options(
-      with_expression(Product.average_rating, func.round(stats.c.average, 2)),
-      with_expression(Product.review_count, votes),
-    )
-    .execution_options(populate_existing=True)
   )
   if rank:
     # Each visible rating contributes once, independently of the current search.
@@ -99,7 +94,7 @@ class ProductRepository:
       self.db.scalars(select(Product).where(Product.id.in_(ids)).order_by(Product.id))
     )
 
-  def published(self, query: CatalogQuery) -> list[Product]:
+  def published(self, query: CatalogQuery):
     stmt = rated_products(rank=query.sort == "rating")
     if query.search:
       stmt = stmt.where(Product.title.icontains(query.search, autoescape=True))
@@ -123,11 +118,20 @@ class ProductRepository:
       stmt = stmt.order_by(sort[query.sort])
     stmt = stmt.order_by(Product.id)
     return list(
-      self.db.scalars(stmt.offset((query.page - 1) * query.limit).limit(query.limit))
+      self.db.execute(stmt.offset((query.page - 1) * query.limit).limit(query.limit))
     )
 
   def published_by_id(self, product_id: int) -> Product | None:
-    return self.db.scalar(rated_products().where(Product.id == product_id))
+    return self.db.scalar(
+      select(Product).where(
+        Product.id == product_id, Product.status == ProductStatus.PUBLISHED
+      )
+    )
+
+  def rated_by_id(self, product_id: int):
+    return self.db.execute(
+      rated_products().where(Product.id == product_id)
+    ).one_or_none()
 
   def offer_rows(self, ids: list[int], *, lock: bool):
     stmt = (

@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 import sqlalchemy as sa
-from sqlalchemy.orm import Mapped, mapped_column, query_expression, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.db.mixins import TimestampMixin
@@ -65,8 +65,6 @@ class Product(TimestampMixin, Base):
   requirements: Mapped[list["SystemRequirement"]] = relationship(
     cascade="all, delete-orphan", order_by="SystemRequirement.id", lazy="selectin"
   )
-  average_rating: Mapped[Decimal | None] = query_expression()
-  review_count: Mapped[int] = query_expression()
   images: Mapped[list[ProductImage]] = relationship(
     order_by=(ProductImage.sort_order, ProductImage.id), lazy="selectin"
   )

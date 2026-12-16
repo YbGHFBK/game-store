@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query
 from app.api.dependencies import DbSession
 from app.modules.catalog.schemas.product import PublicProductRead
 from app.modules.catalog.schemas.search import CatalogQuery
-from app.modules.catalog.services.product import public_catalog, public_product
+from app.modules.catalog.services.product import public_card, public_catalog
 
 router = APIRouter(prefix="/products", tags=["Catalog"])
 
@@ -17,4 +17,4 @@ def listing(db: DbSession, query: Annotated[CatalogQuery, Query()]):
 
 @router.get("/{product_id:int}", response_model=PublicProductRead)
 def details(product_id: int, db: DbSession):
-  return public_product(db, product_id)
+  return public_card(db, product_id)
