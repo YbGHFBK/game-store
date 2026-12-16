@@ -3,9 +3,12 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.api.errors import DomainError
+from app.db.transaction import transaction
 from app.modules.catalog.contracts import get_offers
 from app.modules.catalog.schemas.offer import ProductOffer
-from app.modules.commerce.models.order import OrderItem
+from app.modules.commerce.models.order import Order, OrderItem
+from app.modules.commerce.repositories.cart import CartRepository
+from app.modules.commerce.repositories.order import OrderRepository
 
 
 def eligible_offers(db: Session, ids: list[int]) -> list[ProductOffer]:
@@ -32,3 +35,15 @@ def snapshot(offers: list[ProductOffer]) -> tuple[list[OrderItem], Decimal]:
   if total > Decimal("9999999999.99"):
     raise DomainError("Order total exceeds limit")
   return items, total
+
+
+def checkout(db: Session, user_id: int, key: str) -> Order:
+  with transaction(db):
+    orders = OrderRepository(db)
+    carts = CartRepository(db)
+    cart = carts.get(user_id)
+    offers = eligible_offers(db, carts.ids(cart) if cart else [])
+    items, total = snapshot(offers)
+    order = Order(user_id=user_id, idempotency_key=key, total_amount=total, items=items)
+    orders.save(order)
+    return order
