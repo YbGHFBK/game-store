@@ -36,6 +36,7 @@ def upload(
         file_path=key,
         file_size=size,
         checksum_sha256=digest,
+        is_active=False,
       )
       BuildRepository(db).save(item)
       return BuildRead.model_validate(item)
