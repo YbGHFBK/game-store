@@ -10,7 +10,7 @@ def main() -> None:
 
   model = load_model(local_files_only=False)
 
-  dimension = model.get_sentence_embedding_dimension()
+  dimension = model.get_embedding_dimension()
 
   if dimension != EMBEDDING_DIMENSION:
     raise RuntimeError(f"Expected dimension {EMBEDDING_DIMENSION}, got {dimension}")
