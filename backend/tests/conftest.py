@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def pytest_configure(config):
+  (ROOT / ".local").mkdir(parents=True, exist_ok=True)
+
   # Match setup.cmd for local runs, before collection imports the app and its engine.
   env_file = ROOT / ".env"
   if os.environ.get("CI") or not env_file.is_file():
