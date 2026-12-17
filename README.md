@@ -3,7 +3,7 @@
 Информационная система цифровой дистрибуции компьютерных игр и программного обеспечения на основе модульного монолита.
 
 ![Status](https://img.shields.io/badge/status-in%20development-orange)
-![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
+![Python](https://img.shields.io/badge/Python-3.14+-3776AB)
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-database-4169E1)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
@@ -88,11 +88,11 @@ Game Store — учебный проект платформы цифровой �
 
 Поиск и рекомендации запланированы в модуле `Catalog`. Одна предобученная многоязычная нейросеть будет преобразовывать название и описание продукта в **эмбеддинг** — числовой вектор, который передаёт смысл текста. Приложение использует эти векторы в трёх сценариях.
 
-| Сценарий | С чем сравниваем продукты каталога |
-| --- | --- |
-| Семантический поиск | С вектором запроса, например «спокойная игра про строительство городов» |
-| Похожие продукты | С вектором открытой карточки, её категориями и поддерживаемыми платформами |
-| Персональные рекомендации | С вектором интересов конкретного пользователя |
+| Сценарий                  | С чем сравниваем продукты каталога                                         |
+| ------------------------- | -------------------------------------------------------------------------- |
+| Семантический поиск       | С вектором запроса, например «спокойная игра про строительство городов»    |
+| Похожие продукты          | С вектором открытой карточки, её категориями и поддерживаемыми платформами |
+| Персональные рекомендации | С вектором интересов конкретного пользователя                              |
 
 Модель будет работать локально. При публикации карточки сервер сохранит вектор в PostgreSQL. При изменении текста или версии модели потребуется пересчёт. В выдачу попадут только опубликованные продукты с актуальными векторами той же модели. Обычный поиск по названию останется доступен независимо от модели.
 
@@ -124,12 +124,12 @@ $$
 
 Сервер получает идентификаторы приобретённых продуктов через публичный контракт `Distribution`. Список желаемого и оценки хранятся в `Catalog`. Для каждого продукта выбирается один вес по наиболее информативному действию.
 
-| Действие | Начальный вес |
-| --- | ---: |
-| Добавление в желаемое без покупки | 1 |
-| Покупка без оценки | 3 |
-| Оценка 4 из 5 | 4 |
-| Оценка 5 из 5 | 5 |
+| Действие                          | Начальный вес |
+| --------------------------------- | ------------: |
+| Добавление в желаемое без покупки |             1 |
+| Покупка без оценки                |             3 |
+| Оценка 4 из 5                     |             4 |
+| Оценка 5 из 5                     |             5 |
 
 Оценка имеет приоритет над покупкой. Продукты с оценкой от 1 до 3 не участвуют в профиле. Для каждого типа продукта сервер вычисляет взвешенное среднее нормированных векторов $V_i$ с весами $w_i$.
 
@@ -156,24 +156,24 @@ $$
 
 ## Технологический стек
 
-| Компонент                | Технология                                            |
-| ------------------------ | ----------------------------------------------------- |
-| Язык                     | Python 3.12+                                          |
-| REST API                 | FastAPI, Uvicorn                                      |
-| СУБД                     | PostgreSQL                                            |
-| Доступ к данным          | SQLAlchemy 2.0, Psycopg 3, параметризованный SQL      |
-| Миграции                 | Alembic                                               |
-| Валидация и конфигурация | Pydantic 2, Pydantic Settings                         |
-| Авторизация              | PyJWT, JWT (HS256), pwdlib, Argon2                    |
-| Векторы и вычисления (план) | Sentence Transformers, PyTorch, NumPy              |
-| Статика                  | FastAPI StaticFiles                                   |
-| Файлы                    | python-multipart, локальное хранилище, Docker volumes |
-| Frontend                 | HTML5, CSS3, JavaScript, Fetch API                    |
-| Документация             | OpenAPI, Swagger UI, Mermaid                          |
-| Тесты                    | Pytest, HTTPX, pytest-cov                             |
-| Качество кода            | Ruff                                                  |
-| Инфраструктура           | Docker, Docker Compose                                |
-| Контроль версий и CI     | Git, GitHub, GitHub Actions                           |
+| Компонент                   | Технология                                            |
+| --------------------------- | ----------------------------------------------------- |
+| Язык                        | Python 3.14+                                          |
+| REST API                    | FastAPI, Uvicorn                                      |
+| СУБД                        | PostgreSQL                                            |
+| Доступ к данным             | SQLAlchemy 2.0, Psycopg 3, параметризованный SQL      |
+| Миграции                    | Alembic                                               |
+| Валидация и конфигурация    | Pydantic 2, Pydantic Settings                         |
+| Авторизация                 | PyJWT, JWT (HS256), pwdlib, Argon2                    |
+| Векторы и вычисления (план) | Sentence Transformers, PyTorch, NumPy                 |
+| Статика                     | FastAPI StaticFiles                                   |
+| Файлы                       | python-multipart, локальное хранилище, Docker volumes |
+| Frontend                    | HTML5, CSS3, JavaScript, Fetch API                    |
+| Документация                | OpenAPI, Swagger UI, Mermaid                          |
+| Тесты                       | Pytest, HTTPX, pytest-cov                             |
+| Качество кода               | Ruff                                                  |
+| Инфраструктура              | Docker, Docker Compose                                |
+| Контроль версий и CI        | Git, GitHub, GitHub Actions                           |
 
 ## Архитектура
 
@@ -201,13 +201,13 @@ flowchart TD
     D --> FS[Закрытое файловое хранилище]
 ```
 
-| Модуль       | Ответственность                                          |
-| ------------ | -------------------------------------------------------- |
-| Identity     | Аккаунты, глобальные роли, авторизация                   |
+| Модуль       | Ответственность                                                          |
+| ------------ | ------------------------------------------------------------------------ |
+| Identity     | Аккаунты, глобальные роли, авторизация                                   |
 | Catalog      | Продукты, справочники, модерация, отзывы, wishlist, поиск и рекомендации |
-| Projects     | Команды, приглашения, проектные роли, разрешения и аудит |
-| Commerce     | Корзина, заказы, оплата, аналитика                       |
-| Distribution | Лицензии, библиотека, версии и скачивание                |
+| Projects     | Команды, приглашения, проектные роли, разрешения и аудит                 |
+| Commerce     | Корзина, заказы, оплата, аналитика                                       |
+| Distribution | Лицензии, библиотека, версии и скачивание                                |
 
 Слои внутри модуля: API → Services → Repositories → SQLAlchemy → PostgreSQL. Pydantic-схемы отделены от ORM-моделей. Модули взаимодействуют через публичные контракты и сервисы, а не через чужие репозитории. Общая SQLAlchemy Session позволяет выполнять покупку и выдачу лицензий в одной транзакции. Репозитории не выполняют самостоятельный commit.
 
@@ -284,7 +284,7 @@ game-store/
 | `categories`          | id PK, name UQ, slug UQ, description                                                                                                                                                                                      |
 | `products`            | id PK, owner_user_id FK, title, slug UQ, description, product_type, developer_id FK NULL, publisher_id FK NULL, price, discount_percent, release_date, age_rating, status, moderation_reason NULL, created_at, updated_at |
 | `product_categories`  | product_id FK, category_id FK; составной PK                                                                                                                                                                               |
-| `product_embeddings` | product_id PK FK, model_version, text_hash, embedding REAL[], updated_at |
+| `product_embeddings`  | product_id PK FK, model_version, text_hash, embedding REAL[], updated_at                                                                                                                                                  |
 | `system_requirements` | id PK, product_id FK, requirement_type, platform, os, processor, memory_mb, graphics, storage_mb, additional_notes                                                                                                        |
 | `product_images`      | id PK, product_id FK, file_path, image_type, sort_order, created_at                                                                                                                                                       |
 | `reviews`             | id PK, user_id FK, product_id FK, rating, content, is_visible, created_at, updated_at                                                                                                                                     |
@@ -308,12 +308,12 @@ game-store/
 
 ### Commerce — commerce
 
-| Таблица       | Поля и ключи                                                                                    |
-| ------------- | ----------------------------------------------------------------------------------------------- |
-| `carts`       | id PK, user_id FK UQ, created_at, updated_at                                                    |
-| `cart_items`  | id PK, cart_id FK, product_id FK, added_at                                                      |
-| `orders`      | id PK, user_id FK, status, total_amount, currency, idempotency_key, created_at, updated_at      |
-| `order_items` | id PK, order_id FK, product_id FK, product_title, original_price, discount_percent, final_price |
+| Таблица       | Поля и ключи                                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `carts`       | id PK, user_id FK UQ, created_at, updated_at                                                                     |
+| `cart_items`  | id PK, cart_id FK, product_id FK, added_at                                                                       |
+| `orders`      | id PK, user_id FK, status, total_amount, currency, idempotency_key, created_at, updated_at                       |
+| `order_items` | id PK, order_id FK, product_id FK, product_title, original_price, discount_percent, final_price                  |
 | `payments`    | id PK, order_id FK, amount, payment_method, status, transaction_id UQ, idempotency_key, created_at, completed_at |
 
 ### Distribution — distribution
@@ -449,13 +449,13 @@ sequenceDiagram
 
 Все запросы выполняются с access-токеном покупателя. В примере продукт 15 опубликован, а 42 — идентификатор, полученный при оформлении заказа.
 
-| Запрос | Тело JSON | Результат |
-|---|---|---|
-| `POST /api/v1/cart/items` | `{"product_id":15}` | Корзина с актуальной суммой в RUB |
-| `POST /api/v1/orders` | `{"idempotency_key":"checkout-1"}` | Заказ со статусом `pending` и снимками цен |
-| `POST /api/v1/orders/42/payments` | `{"idempotency_key":"attempt-1","payment_method":"mock_decline"}` | Учебный отказ, попытка получает статус `failed` |
-| `POST /api/v1/orders/42/payments` | `{"idempotency_key":"attempt-2","payment_method":"mock"}` | Попытка получает статус `succeeded`, заказ переходит в `paid` |
-| `GET /api/v1/library/15` | — | После покупки поле `owned` равно `true` |
+| Запрос                            | Тело JSON                                                         | Результат                                                     |
+| --------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------- |
+| `POST /api/v1/cart/items`         | `{"product_id":15}`                                               | Корзина с актуальной суммой в RUB                             |
+| `POST /api/v1/orders`             | `{"idempotency_key":"checkout-1"}`                                | Заказ со статусом `pending` и снимками цен                    |
+| `POST /api/v1/orders/42/payments` | `{"idempotency_key":"attempt-1","payment_method":"mock_decline"}` | Учебный отказ, попытка получает статус `failed`               |
+| `POST /api/v1/orders/42/payments` | `{"idempotency_key":"attempt-2","payment_method":"mock"}`         | Попытка получает статус `succeeded`, заказ переходит в `paid` |
+| `GET /api/v1/library/15`          | —                                                                 | После покупки поле `owned` равно `true`                       |
 
 Для повторной отправки того же запроса сохраните ключ. Для новой операции создайте новый ключ, например UUID. У попытки оплаты ключ уникален в пределах заказа. Повтор с другим способом оплаты и прежним ключом возвращает HTTP 409. После успешной оплаты новый ключ возвращает сохранённый успешный платёж. Имитация не обращается в банк.
 
@@ -527,13 +527,13 @@ sequenceDiagram
 | Catalog      | POST / DELETE  | `/projects/{id}/images`, `/projects/{id}/images/{image_id}` | Изображения                                                              |
 | Commerce     | GET            | `/projects/{id}/statistics`                                 | Статистика с view_sales                                                  |
 | Distribution | POST           | `/projects/{id}/files`                                      | Загрузка с upload_builds                                                 |
-| Distribution | GET            | `/projects/{id}/files`                                      | История сборок с manage_versions                                        |
-| Distribution | GET            | `/admin/products/{id}/files`                                | Все версии продукта для модерации                                       |
+| Distribution | GET            | `/projects/{id}/files`                                      | История сборок с manage_versions                                         |
+| Distribution | GET            | `/admin/products/{id}/files`                                | Все версии продукта для модерации                                        |
 | Distribution | PATCH          | `/projects/{id}/files/{file_id}`                            | Версии с manage_versions                                                 |
 | Catalog      | POST           | `/admin/products/{id}/reject`                               | Отклонение с причиной                                                    |
-| Catalog      | GET            | `/products/search/semantic?q=...` | Поиск по смыслу запроса |
-| Catalog      | GET            | `/products/{id}/similar` | Похожие продукты того же типа |
-| Catalog      | GET            | `/recommendations/me` | Персональная подборка текущего пользователя |
+| Catalog      | GET            | `/products/search/semantic?q=...`                           | Поиск по смыслу запроса                                                  |
+| Catalog      | GET            | `/products/{id}/similar`                                    | Похожие продукты того же типа                                            |
+| Catalog      | GET            | `/recommendations/me`                                       | Персональная подборка текущего пользователя                              |
 | Catalog      | GET            | `/products`                                                 | Каталог, фильтры, поиск                                                  |
 | Catalog      | GET            | `/products/{id}`                                            | Карточка                                                                 |
 | Catalog      | GET            | `/categories, /developers, /publishers`                     | Справочники                                                              |
@@ -548,10 +548,10 @@ sequenceDiagram
 | Catalog      | POST           | `/admin/products/{id}/images`                               | Загрузка изображений                                                     |
 | Catalog      | DELETE         | `/admin/images/{id}`                                        | Удаление изображения                                                     |
 | Catalog      | CRUD           | `/admin/categories, /admin/developers, /admin/publishers`   | Справочники                                                              |
-| Catalog      | GET            | `/admin/reviews?is_visible=false`                          | Отзывы с фильтром видимости                                               |
+| Catalog      | GET            | `/admin/reviews?is_visible=false`                           | Отзывы с фильтром видимости                                              |
 | Catalog      | PATCH          | `/admin/reviews/{id}`                                       | Модерация                                                                |
-| Catalog      | GET            | `/admin/moderation/products`                                | Карточки со статусом pending_review                                       |
-| Distribution | GET            | `/admin/moderation/files`                                   | Неактивные сборки, включая отключённые ранее                               |
+| Catalog      | GET            | `/admin/moderation/products`                                | Карточки со статусом pending_review                                      |
+| Distribution | GET            | `/admin/moderation/files`                                   | Неактивные сборки, включая отключённые ранее                             |
 | Commerce     | GET / DELETE   | `/cart`                                                     | Просмотр и очистка                                                       |
 | Commerce     | POST           | `/cart/items`                                               | Добавление                                                               |
 | Commerce     | DELETE         | `/cart/items/{product_id}`                                  | Удаление                                                                 |
@@ -574,7 +574,7 @@ sequenceDiagram
 
 ### Локально
 
-Требования: Python 3.12+, PostgreSQL, Git. Создать базу `game_store` и пользователя с правами на её схемы. Скопировать `.env.example` в `.env` и заполнить `DATABASE_URL`, `JWT_SECRET`, пути хранилища. Секреты не коммитить.
+Требования: Python 3.14+, PostgreSQL, Git. Создать базу `game_store` и пользователя с правами на её схемы. Скопировать `.env.example` в `.env` и заполнить `DATABASE_URL`, `JWT_SECRET`, пути хранилища. Секреты не коммитить.
 
 ```bash
 # Из корня репозитория
