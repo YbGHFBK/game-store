@@ -5,7 +5,12 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import get_settings
 from app.db.base import Base
-from app.modules.catalog.models import product, reference  # noqa: F401
+from app.modules.catalog.models import (  # noqa: F401
+  product,
+  reference,
+  review,  # noqa: F401
+  wishlist,  # noqa: F401
+)
 from app.modules.commerce.models import (
   cart,  # noqa: F401
   order,  # noqa: F401

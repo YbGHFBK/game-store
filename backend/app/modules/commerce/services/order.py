@@ -77,3 +77,7 @@ def transition(order: Order, target: str) -> None:
   if order.status != "pending" or target not in {"paid", "cancelled"}:
     raise DomainError("Invalid order transition")
   order.status = target
+
+
+def admin_page(db: Session, status: str | None, offset: int, limit: int) -> list[Order]:
+  return OrderRepository(db).admin_page(status, offset, limit)

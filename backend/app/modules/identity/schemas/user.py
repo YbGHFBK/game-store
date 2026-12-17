@@ -7,6 +7,7 @@ from pydantic import (
   EmailStr,
   Field,
   SecretStr,
+  StrictBool,
   StringConstraints,
   model_validator,
 )
@@ -78,3 +79,8 @@ class PasswordChange(BaseModel):
 
   current_password: SecretStr
   new_password: SecretStr = Field(min_length=8, max_length=128)
+
+
+class AccountState(BaseModel):
+  model_config = ConfigDict(extra="forbid")
+  is_active: StrictBool

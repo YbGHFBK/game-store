@@ -7,7 +7,7 @@ from app.modules.catalog.repositories.product import (
   ProductRepository,
   UnknownCategoryError,
 )
-from app.modules.catalog.schemas.product import ProductUpdate
+from app.modules.catalog.schemas.product import ProductUpdate, PublicProductRead
 from app.modules.catalog.schemas.search import CatalogQuery
 from app.modules.catalog.types import ProductStatus
 
@@ -62,5 +62,19 @@ def public_product(db: Session, product_id: int) -> Product:
   return item
 
 
-def public_catalog(db: Session, query: CatalogQuery) -> list[Product]:
-  return ProductRepository(db).published(query)
+def card(product: Product, average_rating, review_count: int) -> PublicProductRead:
+  result = PublicProductRead.model_validate(product)
+  result.average_rating = average_rating
+  result.review_count = review_count
+  return result
+
+
+def public_catalog(db: Session, query: CatalogQuery) -> list[PublicProductRead]:
+  return [card(*row) for row in ProductRepository(db).published(query)]
+
+
+def public_card(db: Session, product_id: int) -> PublicProductRead:
+  row = ProductRepository(db).rated_by_id(product_id)
+  if row is None:
+    raise NotFound("Product not found")
+  return card(*row)
