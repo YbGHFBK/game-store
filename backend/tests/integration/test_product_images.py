@@ -43,6 +43,21 @@ def test_image_lifecycle(
   assert len(list(storage.glob("*.png"))) == 1
   assert not (storage / "untrusted.png").exists()
   iid = image["id"]
+  preview = f"{path}/images/{iid}"
+  admin_preview = f"{base}/images/{iid}"
+  assert client.get(preview).status_code == 401
+  assert client.get(preview, headers=other_owner).status_code == 403
+  assert client.get(admin_preview, headers=owner).status_code == 403
+  assert client.get(preview, headers=developer).status_code == 200
+  check = client.get(admin_preview, headers=admin)
+  assert check.status_code == 200 and check.headers["content-type"] == "image/png"
+  assert "no-store" in check.headers["cache-control"]
+  assert (
+    client.get(
+      f"/api/v1/projects/{other}/images/{iid}", headers=other_owner
+    ).status_code
+    == 404
+  )
   assert (
     client.delete(
       f"/api/v1/projects/{other}/images/{iid}", headers=other_owner

@@ -60,6 +60,14 @@ def remove(
   path.unlink(missing_ok=True)
 
 
+def preview_image(db: Session, root: Path, product_id: int, image_id: int) -> Path:
+  item = get_image(db, image_id, product_id)
+  path = image_path(root, item.file_path)
+  if not path.is_file():
+    raise NotFound("Image not found")
+  return path
+
+
 def public_image(db: Session, root: Path, product_id: int, image_id: int) -> Path:
   product = public_product(db, product_id)
   for item in product.images:

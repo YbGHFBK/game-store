@@ -1,5 +1,9 @@
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -44,3 +48,12 @@ def readiness_check(db: DbSession) -> dict[str, str]:
     ) from None
 
   return {"status": "ready"}
+
+
+FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
+app.mount("/ui", StaticFiles(directory=FRONTEND), name="ui")
+
+
+@app.get("/", include_in_schema=False)
+def storefront():
+  return FileResponse(FRONTEND / "index.html", headers={"Cache-Control": "no-cache"})
