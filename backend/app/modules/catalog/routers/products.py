@@ -11,6 +11,7 @@ from app.modules.catalog.schemas.search import (
 )
 from app.modules.catalog.services.product import public_card, public_catalog
 from app.modules.catalog.services.search import semantic_search
+from app.modules.catalog.services.similar_products import similar_products
 
 router = APIRouter(prefix="/products", tags=["Catalog"])
 
@@ -34,3 +35,15 @@ def search_by_meaning(
 @router.get("/{product_id:int}", response_model=PublicProductRead)
 def details(product_id: int, db: DbSession):
   return public_card(db, product_id)
+
+
+@router.get(
+  "/{product_id:int}/similar",
+  response_model=list[RankedProductRead],
+)
+def similar(
+  product_id: int,
+  db: DbSession,
+  limit: Annotated[int, Query(ge=1, le=50)] = 10,
+):
+  return similar_products(db, product_id, limit)

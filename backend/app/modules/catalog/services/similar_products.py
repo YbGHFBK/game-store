@@ -2,8 +2,10 @@ from sqlalchemy.orm import Session
 
 from app.modules.catalog.models.product import Product
 from app.modules.catalog.repositories.product import ProductRepository
+from app.modules.catalog.schemas.search import RankedProductRead
 from app.modules.catalog.services.embeddings import current_vectors
 from app.modules.catalog.services.product import public_product
+from app.modules.catalog.services.search import ranked_cards
 from app.modules.catalog.services.similarity import (
   cosine_similarity,
   jaccard_index,
@@ -70,3 +72,13 @@ def rank_similar_products(
     )
 
   return scores
+
+
+def similar_products(
+  db: Session,
+  product_id: int,
+  limit: int,
+) -> list[RankedProductRead]:
+  scores = rank_similar_products(db, product_id)
+
+  return ranked_cards(db, scores, limit)
