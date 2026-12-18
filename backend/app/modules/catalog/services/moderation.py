@@ -4,6 +4,7 @@ from app.api.errors import DomainError
 from app.db.transaction import transaction
 from app.modules.catalog.models.product import Product
 from app.modules.catalog.schemas.product import ProjectRead
+from app.modules.catalog.services.embeddings import refresh_embedding
 from app.modules.catalog.services.product import get_product
 from app.modules.catalog.types import ProductStatus
 from app.modules.distribution.contracts import has_active_build
@@ -26,8 +27,12 @@ def moderate(
       raise DomainError("Rejection reason required")
     if target in (ProductStatus.PENDING_REVIEW, ProductStatus.PUBLISHED):
       validate_card(item)
-    if target == ProductStatus.PUBLISHED and not has_active_build(db, product_id):
-      raise DomainError("An active build is required before publication")
+    if target == ProductStatus.PUBLISHED:
+      if not has_active_build(db, product_id):
+        raise DomainError("An active build is required before publication")
+
+      refresh_embedding(db, item)
+
     item.status = target
     item.moderation_reason = reason if target == ProductStatus.REJECTED else None
     return ProjectRead.model_validate(item)

@@ -7,9 +7,10 @@ from app.core.config import get_settings
 from app.db.base import Base
 from app.modules.catalog.models import (  # noqa: F401
   product,
+  product_embedding,
   reference,
-  review,  # noqa: F401
-  wishlist,  # noqa: F401
+  review,
+  wishlist,
 )
 from app.modules.commerce.models import (
   cart,  # noqa: F401

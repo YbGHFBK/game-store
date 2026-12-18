@@ -2,6 +2,7 @@ import os
 from collections.abc import Iterator
 from pathlib import Path
 
+import numpy as np
 import pytest
 from dotenv import dotenv_values
 from fastapi.testclient import TestClient
@@ -13,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def pytest_configure(config):
+  (ROOT / ".local").mkdir(parents=True, exist_ok=True)
+
   # Match setup.cmd for local runs, before collection imports the app and its engine.
   env_file = ROOT / ".env"
   if os.environ.get("CI") or not env_file.is_file():
@@ -93,3 +96,44 @@ def client(db_session: Session) -> Iterator[TestClient]:
       yield test_client
   finally:
     app.dependency_overrides = previous_overrides
+
+
+class FakeTokenizer:
+  def encode(self, text: str, **kwargs) -> list[int]:
+    return list(range(len(text.split()) + 2))
+
+
+class FakeEmbeddingModel:
+  max_seq_length = 128
+
+  def __init__(self):
+    self.tokenizer = FakeTokenizer()
+    self.calls = []
+
+  def encode(self, texts: list[str], **kwargs) -> np.ndarray:
+    self.calls.append(list(texts))
+
+    vectors = np.zeros((len(texts), 384), dtype=np.float32)
+
+    for index, text in enumerate(texts):
+      if "racing" in text.lower():
+        vectors[index, 1] = 1.0
+      else:
+        vectors[index, 0] = 1.0
+
+    return vectors
+
+
+@pytest.fixture(autouse=True)
+def fake_embedding_model(monkeypatch):
+  from app.modules.catalog.services import encoding
+
+  model = FakeEmbeddingModel()
+
+  monkeypatch.setattr(
+    encoding,
+    "get_embedding_model",
+    lambda: model,
+  )
+
+  return model

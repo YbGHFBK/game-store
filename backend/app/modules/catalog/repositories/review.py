@@ -44,3 +44,14 @@ class ReviewRepository:
     return list(
       self.db.scalars(stmt.order_by(Review.id.desc()).offset(offset).limit(limit))
     )
+
+  def user_ratings(self, user_id: int) -> dict[int, int]:
+    statement = select(
+      Review.product_id,
+      Review.rating,
+    ).where(
+      Review.user_id == user_id,
+      Review.is_visible,
+    )
+
+    return {product_id: rating for product_id, rating in self.db.execute(statement)}
