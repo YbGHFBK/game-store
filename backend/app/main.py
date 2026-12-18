@@ -1,11 +1,17 @@
-from fastapi import FastAPI, HTTPException, Request, status
+from fastapi import FastAPI, HTTPException, status
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.dependencies import DbSession
-from app.api.errors import DomainError, domain_error_response
+from app.api.errors import (
+  DomainError,
+  domain_error_response,
+  http_error_response,
+  internal_error_response,
+  validation_error_response,
+)
 from app.api.router import api_router
 
 app = FastAPI(title="Game Store")
@@ -13,26 +19,9 @@ app.include_router(api_router)
 app.add_exception_handler(DomainError, domain_error_response)
 
 
-@app.exception_handler(RequestValidationError)
-async def validation_error_response(request: Request, exc: RequestValidationError):
-  detail = []
-  for error in exc.errors():
-    kind = error["type"]
-    location = error["loc"]
-    message = {
-      "missing": "Field required",
-      "extra_forbidden": "Extra inputs are not permitted",
-      "json_invalid": "Invalid JSON",
-    }.get(kind, "Invalid value")
-    if location in (("body", "password"), ("body", "new_password")) and kind in (
-      "too_short",
-      "too_long",
-    ):
-      limit = "min_length" if kind == "too_short" else "max_length"
-      bound = "at least" if kind == "too_short" else "at most"
-      message = f"Password must contain {bound} {error['ctx'][limit]} characters"
-    detail.append({"type": kind, "loc": location, "msg": message})
-  return JSONResponse(status_code=422, content={"detail": detail})
+app.add_exception_handler(RequestValidationError, validation_error_response)
+app.add_exception_handler(StarletteHTTPException, http_error_response)
+app.add_exception_handler(Exception, internal_error_response)
 
 
 @app.get("/health")
