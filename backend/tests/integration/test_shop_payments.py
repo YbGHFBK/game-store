@@ -219,3 +219,35 @@ def test_failure_after_cart_removal(shop, db_session, monkeypatch):
   assert len(read(db_session, uid).items) == 1
   assert not PaymentRepository(db_session).history(oid, 0, 10)
   assert payment.pay(db_session, uid, oid, "pay").status == "succeeded"
+
+
+def test_checkout_and_payment_retries_across_connections(
+  live_cart, independent_sessions, race
+):
+  from sqlalchemy import select
+
+  from app.modules.commerce.models.order import Order, OrderItem
+  from app.modules.commerce.models.payment import Payment
+  from app.modules.distribution.models.library import LibraryItem
+
+  uid, pid = live_cart
+
+  def buy(db):
+    order = checkout(db, uid, "retry-order")
+    return order.id, payment.pay(db, uid, order.id, "retry-payment").transaction_id
+
+  first, second = race(buy, buy)
+  assert isinstance(first, tuple) and first == second
+  oid, charge = first
+  with independent_sessions() as db:
+    assert db.scalars(select(Order.id).where(Order.user_id == uid)).all() == [oid]
+    line = db.scalars(select(OrderItem.id).where(OrderItem.order_id == oid)).one()
+    assert db.scalars(
+      select(Payment.transaction_id).where(Payment.order_id == oid)
+    ).all() == [charge]
+    assert db.execute(
+      select(LibraryItem.product_id, LibraryItem.order_item_id).where(
+        LibraryItem.user_id == uid
+      )
+    ).all() == [(pid, line)]
+    assert not read(db, uid).items
