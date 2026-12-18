@@ -102,10 +102,13 @@ def test_failed_image_commit_removes_file(
     raise RuntimeError("Injected failure")
 
   monkeypatch.setattr(db_session, "commit", fail)
-  with pytest.raises(RuntimeError, match="Injected failure"):
-    client.post(
-      path + "/images",
-      files={"file": ("cover.png", picture(), "image/png")},
-      headers=owner,
-    )
+  response = client.post(
+    path + "/images",
+    files={"file": ("cover.png", picture(), "image/png")},
+    headers=owner,
+  )
+  assert response.status_code == 500
+  assert response.json() == {"detail": "Internal server error"}
+  assert response.headers["x-request-id"]
+
   assert not list(storage.iterdir())

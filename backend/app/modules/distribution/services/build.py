@@ -64,15 +64,13 @@ def change_activation(
 ) -> BuildRead:
   with transaction(db):
     repo = BuildRepository(db)
-    pid = repo.get(file_id).product_id
+    pid = repo.get(file_id, project_id=project_id).product_id
     if project_id is not None:
-      if project_id != pid:
-        raise NotFound("File unavailable")
       if active:
         raise Forbidden("Administrator approval required")
     # Publication, uploads and activation all serialize on the same product.
     get_owner_id(db, pid, lock=True)
-    item = repo.get(file_id, lock=True)
+    item = repo.get(file_id, lock=True, project_id=pid)
     if active:
       path = resolve_key(settings.storage_root, item.file_path)
       if not path.is_file():
