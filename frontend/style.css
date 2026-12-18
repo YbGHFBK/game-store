@@ -1,3 +1,22 @@
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+}
+fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+}
+fieldset .actions {
+  max-height: 200px;
+  overflow: auto;
+}
+main article + form,
+main button + form {
+  margin-top: 20px;
+}
 .project-row {
   background: var(--panel);
   padding: 20px;

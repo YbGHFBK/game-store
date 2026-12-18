@@ -123,6 +123,7 @@ actions.kick = async (key) => {
     reload();
   }
 };
+import { editor } from "./editor.js";
 pages.project = async (id) => {
   const base = "/projects/" + id;
   const [p, members, { permissions }] = await Promise.all([
@@ -136,6 +137,6 @@ pages.project = async (id) => {
     p.title,
     `<div class="row">${link("← Мои проекты", "projects")}<span>№${id} · ${status[p.status]}</span></div>
  ${p.moderation_reason ? "<p>" + esc(p.moderation_reason) + "</p>" : ""}
- <p>${esc(p.description)}</p>${team(id, members, outbox, owner)}`,
+ <p>${esc(p.description)}</p>${await editor(p, permissions)}${team(id, members, outbox, owner)}`,
   );
 };

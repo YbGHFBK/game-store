@@ -140,6 +140,7 @@ async function render() {
     const content = await pages[name](Number(param), q);
     if (id !== version) return;
     main.innerHTML = content;
+    document.dispatchEvent(new Event("rendered"));
     document.title = ($("h1")?.innerText || "Главная") + " — Game Store";
   } catch (err) {
     if (id !== version) return;

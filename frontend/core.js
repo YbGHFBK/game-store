@@ -133,7 +133,10 @@ export async function api(path, method = "GET", body, again = true) {
     throw Object.assign(new Error(message), { status: res.status });
   }
   if (res.status === 204) return;
-  return path.startsWith("/downloads/") ? res.blob() : res.json();
+  return path.startsWith("/downloads/") ||
+    res.headers.get("content-type")?.startsWith("image/")
+    ? res.blob()
+    : res.json();
 }
 export function go(hash) {
   if (location.hash === "#" + hash)
