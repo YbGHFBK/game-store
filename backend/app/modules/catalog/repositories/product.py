@@ -133,6 +133,14 @@ class ProductRepository:
       rated_products().where(Product.id == product_id)
     ).one_or_none()
 
+  def rated_by_ids(self, ids: list[int]):
+    if not ids:
+      return []
+
+    statement = rated_products().where(Product.id.in_(ids))
+
+    return list(self.db.execute(statement))
+
   def offer_rows(self, ids: list[int], *, lock: bool):
     stmt = (
       select(
