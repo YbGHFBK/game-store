@@ -179,3 +179,35 @@ class ProductRepository:
     )
 
     return list(self.db.scalars(statement))
+
+  def published_types(self) -> dict[int, ProductType]:
+    statement = select(
+      Product.id,
+      Product.product_type,
+    ).where(Product.status == ProductStatus.PUBLISHED)
+
+    return {
+      product_id: product_type
+      for product_id, product_type in self.db.execute(statement)
+    }
+
+  def recommendation_fallback(
+    self,
+    product_type: ProductType,
+    candidate_ids: list[int],
+    limit: int,
+  ):
+    if not candidate_ids:
+      return []
+
+    statement = (
+      rated_products(rank=True)
+      .where(
+        Product.product_type == product_type,
+        Product.id.in_(candidate_ids),
+      )
+      .order_by(Product.id)
+      .limit(limit)
+    )
+
+    return list(self.db.execute(statement))
