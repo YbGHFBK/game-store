@@ -6,7 +6,7 @@ from app.modules.catalog.models.reference import Category
 from app.modules.catalog.models.review import Review
 from app.modules.catalog.schemas.product import ProductCreate, ProductUpdate
 from app.modules.catalog.schemas.search import CatalogQuery
-from app.modules.catalog.types import ProductStatus
+from app.modules.catalog.types import ProductStatus, ProductType
 
 
 class UnknownCategoryError(Exception):
@@ -133,6 +133,14 @@ class ProductRepository:
       rated_products().where(Product.id == product_id)
     ).one_or_none()
 
+  def rated_by_ids(self, ids: list[int]):
+    if not ids:
+      return []
+
+    statement = rated_products().where(Product.id.in_(ids))
+
+    return list(self.db.execute(statement))
+
   def offer_rows(self, ids: list[int], *, lock: bool):
     stmt = (
       select(
@@ -154,3 +162,20 @@ class ProductRepository:
     if lock:
       stmt = stmt.with_for_update()
     return self.db.scalar(stmt)
+
+  def similarity_candidates(
+    self,
+    product_type: ProductType,
+    exclude_id: int,
+  ) -> list[Product]:
+    statement = (
+      select(Product)
+      .where(
+        Product.status == ProductStatus.PUBLISHED,
+        Product.product_type == product_type,
+        Product.id != exclude_id,
+      )
+      .order_by(Product.id)
+    )
+
+    return list(self.db.scalars(statement))
