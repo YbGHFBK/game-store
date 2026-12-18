@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response, status
 
 from app.api.dependencies import DbSession, SettingsDep
+from app.core.login_limit import check_login_limit
 from app.core.security import create_access_token
 from app.modules.identity.schemas.auth import AccessTokenResponse, LoginRequest
 from app.modules.identity.schemas.user import UserCreate, UserRead
@@ -60,7 +61,11 @@ def register(data: UserCreate, db: DbSession) -> UserRead:
   return UserRead.model_validate(user)
 
 
-@router.post("/login", response_model=AccessTokenResponse)
+@router.post(
+  "/login",
+  response_model=AccessTokenResponse,
+  dependencies=[Depends(check_login_limit)],
+)
 def login(
   data: LoginRequest, response: Response, db: DbSession, settings: SettingsDep
 ) -> AccessTokenResponse:
