@@ -50,6 +50,7 @@ class MigrationBootstrapTest(unittest.TestCase):
           "POSTGRES_DB": test_db,
           "DATABASE_URL": test_url.render_as_string(hide_password=False),
         }
+        first_tables = None
         for action, revision in (
           ("upgrade", "head"),
           ("downgrade", "base"),
@@ -62,6 +63,37 @@ class MigrationBootstrapTest(unittest.TestCase):
             check=True,
           )
 
+          with psycopg.connect(dbname=test_db, **connection_options) as conn:
+            tables = set(
+              conn.execute(
+                "SELECT table_schema,table_name FROM information_schema.tables "
+                "WHERE table_schema = ANY(%s) AND table_type='BASE TABLE'",
+                (list(EXPECTED_SCHEMAS),),
+              ).fetchall()
+            )
+            if action == "downgrade":
+              self.assertEqual(tables, set())
+            else:
+              self.assertTrue(
+                {
+                  ("catalog", "product_embeddings"),
+                  ("identity", "users"),
+                  ("projects", "project_members"),
+                  ("commerce", "orders"),
+                  ("distribution", "library_items"),
+                }
+                <= tables
+              )
+              if first_tables is not None:
+                self.assertEqual(tables, first_tables)
+              first_tables = tables
+
+        subprocess.run(
+          [sys.executable, "-m", "alembic", "check"],
+          cwd=BACKEND,
+          env=alembic_env,
+          check=True,
+        )
         with psycopg.connect(dbname=test_db, **connection_options) as conn:
           rows = conn.execute(
             "SELECT schema_name FROM information_schema.schemata"
