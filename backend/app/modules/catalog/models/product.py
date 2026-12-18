@@ -14,6 +14,7 @@ from app.modules.catalog.types import ProductStatus, ProductType
 class Product(TimestampMixin, Base):
   __tablename__ = "products"
   __table_args__ = (
+    sa.Index("ix_products_status_id", "status", "id"),
     sa.CheckConstraint(
       "price >= 0 AND price <> 'NaN'::numeric", name="ck_products_price"
     ),
