@@ -1,3 +1,22 @@
+.narrow {
+  max-width: 1080px;
+  margin: auto;
+}
+.narrow > article {
+  margin-top: 18px;
+}
+article.row .actions {
+  margin: 0;
+}
+.row strong {
+  min-width: 0;
+}
+.row strong a:hover {
+  text-decoration: underline;
+}
+.narrow .button {
+  margin: 0 6px 6px 0;
+}
 * {
   box-sizing: border-box;
 }
