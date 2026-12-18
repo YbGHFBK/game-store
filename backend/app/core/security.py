@@ -34,6 +34,8 @@ def create_access_token(user_id: int, secret: str) -> str:
 
 
 def read_access_token(token: str, secret: str) -> int:
+  if len(token) > 4096 or not token.isascii():
+    raise InvalidAccessTokenError
   try:
     payload = jwt.decode(
       token,
@@ -41,7 +43,7 @@ def read_access_token(token: str, secret: str) -> int:
       algorithms=[ACCESS_TOKEN_ALGORITHM],
       options={"require": ["sub", "iat", "exp"]},
     )
-  except jwt.InvalidTokenError as exc:
+  except (jwt.InvalidTokenError, TypeError, ValueError, OverflowError) as exc:
     raise InvalidAccessTokenError from exc
 
   subject = payload["sub"]

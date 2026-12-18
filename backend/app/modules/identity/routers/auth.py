@@ -1,6 +1,15 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response, status
+from fastapi import (
+  APIRouter,
+  Cookie,
+  Depends,
+  Header,
+  HTTPException,
+  Request,
+  Response,
+  status,
+)
 
 from app.api.dependencies import DbSession, SettingsDep
 from app.core.login_limit import check_login_limit
@@ -29,9 +38,19 @@ AUTH_COOKIE_PATH = "/api/v1/auth"
 RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE)]
 
 
+def require_same_origin(request: Request) -> None:
+  origin = request.headers.get("origin")
+  if (
+    origin is not None and origin != str(request.base_url).rstrip("/")
+  ) or request.headers.get("sec-fetch-site") == "cross-site":
+    raise HTTPException(403, "Cross-origin authentication denied")
+
+
 def require_cookie_header(
+  request: Request,
   value: Annotated[str | None, Header(alias="X-CSRF-Protection")] = None,
 ) -> None:
+  require_same_origin(request)
   if value != "1":
     raise HTTPException(status_code=403, detail="CSRF protection header required")
 
@@ -64,7 +83,7 @@ def register(data: UserCreate, db: DbSession) -> UserRead:
 @router.post(
   "/login",
   response_model=AccessTokenResponse,
-  dependencies=[Depends(check_login_limit)],
+  dependencies=[Depends(require_same_origin), Depends(check_login_limit)],
 )
 def login(
   data: LoginRequest, response: Response, db: DbSession, settings: SettingsDep
