@@ -31,3 +31,8 @@ class WishlistRepository:
       .returning(WishlistItem.id)
     )
     return self.db.scalar(stmt) is not None
+
+  def product_ids(self, user_id: int) -> set[int]:
+    statement = select(WishlistItem.product_id).where(WishlistItem.user_id == user_id)
+
+    return set(self.db.scalars(statement))
