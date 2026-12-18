@@ -1,3 +1,25 @@
+.project-row {
+  background: var(--panel);
+  padding: 20px;
+  margin-top: 12px;
+  border-radius: 14px;
+}
+.project-row:hover {
+  background: #242423;
+}
+label.tick {
+  display: flex;
+  align-items: center;
+}
+.tick input {
+  width: 18px;
+  min-height: 18px;
+  accent-color: var(--ink);
+}
+article details,
+details form {
+  margin-top: 16px;
+}
 .narrow {
   max-width: 1080px;
   margin: auto;

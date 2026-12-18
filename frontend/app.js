@@ -19,6 +19,7 @@ import {
   go,
 } from "./core.js";
 import "./shop.js";
+import "./projects.js";
 import "./commerce.js";
 
 function header(name, q) {
