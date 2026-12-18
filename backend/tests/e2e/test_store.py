@@ -121,3 +121,25 @@ def test_registration_to_download(client, submission):
   download = client.get(url, headers=buyer)
   assert download.status_code == 200 and download.content == raw
   assert sha256(download.content).hexdigest() == files[0]["checksum_sha256"]
+
+
+def test_moderation_gates(client, submission):
+  pid, fid, _, admin, partner, accept = submission
+  url = f"{API}/products/{pid}"
+  publish = f"{API}/admin/products/{pid}/publish"
+  activation = f"{API}/admin/files/{fid}"
+  assert client.post(accept, headers=partner).status_code == 409
+  assert client.get(url).status_code == 404
+  assert client.post(publish, headers=admin).status_code == 409
+  assert (
+    client.patch(activation, headers=partner, json={"is_active": True}).status_code
+    == 403
+  )
+  assert (
+    client.patch(activation, headers=admin, json={"is_active": True}).status_code == 200
+  )
+  assert client.post(publish, headers=partner).status_code == 403
+  assert client.post(publish, headers=admin).json()["status"] == "published"
+  assert client.get(url).json()["id"] == pid
+  results = client.get(API + "/products/search/semantic", params={"q": "city"}).json()
+  assert [item["product"]["id"] for item in results] == [pid]
