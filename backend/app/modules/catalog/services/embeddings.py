@@ -7,7 +7,7 @@ from app.modules.catalog.repositories.product_embedding import (
 )
 from app.modules.catalog.services import encoding
 from app.modules.catalog.services.product import get_product
-from app.modules.catalog.types import ProductStatus
+from app.modules.catalog.types import ProductStatus, ProductType
 
 
 def refresh_embedding(db: Session, product: Product) -> bool:
@@ -44,10 +44,12 @@ def refresh_embedding(db: Session, product: Product) -> bool:
   return True
 
 
-def current_vectors(db: Session) -> dict[int, list[float]]:
+def current_vectors(
+  db: Session, product_type: ProductType | None = None
+) -> dict[int, list[float]]:
   repository = ProductEmbeddingRepository(db)
 
-  rows = repository.published_vectors(encoding.ENCODING_VERSION)
+  rows = repository.published_vectors(encoding.ENCODING_VERSION, product_type)
 
   result = {}
 

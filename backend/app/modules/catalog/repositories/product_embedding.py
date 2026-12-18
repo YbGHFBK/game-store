@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.catalog.models.product import Product
 from app.modules.catalog.models.product_embedding import ProductEmbedding
-from app.modules.catalog.types import ProductStatus
+from app.modules.catalog.types import ProductStatus, ProductType
 
 
 class ProductEmbeddingRepository:
@@ -44,7 +44,7 @@ class ProductEmbeddingRepository:
     return list(self.db.scalars(statement))
 
   def published_vectors(
-    self, model_version: str
+    self, model_version: str, product_type: ProductType | None = None
   ) -> list[tuple[int, str, str, str, list[float]]]:
     statement = (
       select(
@@ -65,6 +65,8 @@ class ProductEmbeddingRepository:
       .order_by(Product.id)
     )
 
+    if product_type is not None:
+      statement = statement.where(Product.product_type == product_type)
     return [
       (pid, title, description, digest, vector)
       for pid, title, description, digest, vector in self.db.execute(statement)
