@@ -52,9 +52,7 @@ def remove(
   db: Session, root: Path, image_id: int, product_id: int | None = None
 ) -> None:
   with transaction(db):
-    item = get_image(db, image_id)
-    if product_id is not None and product_id != item.product_id:
-      raise NotFound("Image not found")
+    item = get_image(db, image_id, product_id)
     prepare_change(db, item.product_id)
     path = image_path(root, item.file_path)
     delete_image(db, item)

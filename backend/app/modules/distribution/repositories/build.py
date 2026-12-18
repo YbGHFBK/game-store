@@ -9,8 +9,12 @@ class BuildRepository:
   def __init__(self, db: Session):
     self.db = db
 
-  def get(self, file_id: int, *, lock: bool = False) -> ProductFile:
+  def get(
+    self, file_id: int, *, lock: bool = False, project_id: int | None = None
+  ) -> ProductFile:
     stmt = select(ProductFile).where(ProductFile.id == file_id)
+    if project_id is not None:
+      stmt = stmt.where(ProductFile.product_id == project_id)
     if lock:
       stmt = stmt.with_for_update().execution_options(populate_existing=True)
     item = self.db.scalar(stmt)
