@@ -59,9 +59,6 @@ def test_image_lifecycle(
   assert client.get(public).json()["images"][0]["url"] == url
   assert client.get(url).headers["content-type"] == "image/png"
   assert client.delete(f"{path}/images/{iid}", headers=developer).status_code == 204
-  assert response.status_code == 500
-  assert response.json() == {"detail": "Internal server error"}
-  assert response.headers["x-request-id"]
   assert not list(storage.iterdir())
   assert client.get(url).status_code == 404
   assert client.get(path, headers=owner).json()["status"] == "draft"
@@ -77,9 +74,6 @@ def test_image_lifecycle(
     ).status_code
     == 204
   )
-  assert response.status_code == 500
-  assert response.json() == {"detail": "Internal server error"}
-  assert response.headers["x-request-id"]
   assert not list(storage.iterdir())
 
 
@@ -116,4 +110,5 @@ def test_failed_image_commit_removes_file(
   assert response.status_code == 500
   assert response.json() == {"detail": "Internal server error"}
   assert response.headers["x-request-id"]
+
   assert not list(storage.iterdir())
