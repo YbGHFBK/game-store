@@ -5,6 +5,7 @@ import {
   icon,
   btn,
   actions,
+  api,
   forms,
   pages,
   state,
@@ -58,7 +59,6 @@ forms.login = async ({ username, password }) => {
   reload();
 };
 forms.register = async (data) => {
-  const { api } = await import("./core.js");
   await api("/auth/register", "POST", data);
   auth();
   $("#modal input").value = data.username;
@@ -89,6 +89,9 @@ document.addEventListener("click", (e) => {
   if (menu && !e.target.closest("summary")) menu.open = false;
   const b = e.target.closest("[data-action]");
   if (b) run(() => actions[b.dataset.action](b.dataset.id, b), b);
+});
+$("dialog").addEventListener("close", () => {
+  if (!$("dialog").open) $("#modal").replaceChildren();
 });
 document.addEventListener("submit", (e) => {
   e.preventDefault();

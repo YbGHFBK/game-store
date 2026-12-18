@@ -705,7 +705,7 @@ dialog > button {
     align-items: end;
   }
   .hero > img {
-    object-position: 67% center;
+    object-position: 89% center;
   }
   .hero:before {
     background: linear-gradient(0deg, #090909, #090909a6 43%, transparent 95%);
