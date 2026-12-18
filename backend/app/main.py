@@ -12,10 +12,12 @@ from app.api.errors import (
   internal_error_response,
   validation_error_response,
 )
+from app.api.request_log import RequestLog
 from app.api.router import api_router
 
 app = FastAPI(title="Game Store")
 app.include_router(api_router)
+app.add_middleware(RequestLog)
 app.add_exception_handler(DomainError, domain_error_response)
 
 
