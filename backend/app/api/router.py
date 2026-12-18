@@ -7,6 +7,9 @@ from app.modules.catalog.routers.admin_references import (
 from app.modules.catalog.routers.images import router as images_router
 from app.modules.catalog.routers.moderation import router as moderation_router
 from app.modules.catalog.routers.products import router as products_router
+from app.modules.catalog.routers.recommendations import (
+  router as recommendations_router,
+)
 from app.modules.catalog.routers.references import (
   router as references_router,
 )
@@ -68,6 +71,8 @@ api_router.include_router(downloads_router)
 api_router.include_router(wishlist_router)
 
 api_router.include_router(reviews_router)
+
+api_router.include_router(recommendations_router)
 
 api_router.include_router(statistics_router)
 
