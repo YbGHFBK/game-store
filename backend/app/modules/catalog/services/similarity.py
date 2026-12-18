@@ -1,5 +1,9 @@
 import numpy as np
 
+TEXT_WEIGHT = 0.6
+CATEGORY_WEIGHT = 0.3
+PLATFORM_WEIGHT = 0.1
+
 
 def cosine_similarity(
   first: list[float],
@@ -45,3 +49,30 @@ def jaccard_index[T](
   intersection = first & second
 
   return len(intersection) / len(union)
+
+
+def weighted_similarity(
+  cosine: float,
+  category_similarity: float | None,
+  platform_similarity: float | None,
+) -> float:
+  criteria = [
+    (TEXT_WEIGHT, (1.0 + cosine) / 2.0),
+    (CATEGORY_WEIGHT, category_similarity),
+    (PLATFORM_WEIGHT, platform_similarity),
+  ]
+
+  total = 0.0
+  total_weight = 0.0
+
+  for weight, value in criteria:
+    if value is None:
+      continue
+
+    if not 0.0 <= value <= 1.0:
+      raise ValueError("Invalid similarity value")
+
+    total += weight * value
+    total_weight += weight
+
+  return float(np.clip(total / total_weight, 0.0, 1.0))
