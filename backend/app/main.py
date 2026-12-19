@@ -20,7 +20,7 @@ from app.api.limits import BodyLimit
 from app.api.request_log import RequestLog
 from app.api.router import api_router
 
-app = FastAPI(title="Game Store")
+app = FastAPI(title="Game Store", version="1.0.0")
 app.include_router(api_router)
 app.add_middleware(BodyLimit)
 app.add_middleware(RequestLog)

@@ -107,9 +107,16 @@ pages.home = async () => {
   slides = choices;
   selected = 0;
   const deals = top.filter((p) => p.discount_percent).slice(0, 4);
+  const seen = new Set();
+  function uniqueShelf(title, rows, href) {
+    const key = rows.map((p) => p.id).sort().join(",");
+    if (seen.has(key)) return "";
+    seen.add(key);
+    return shelf(title, rows, href);
+  }
   const group = (data, title, href) =>
     data
-      ? shelf(
+      ? uniqueShelf(
           data.strategy === "personalized"
             ? title
             : "По рейтингу · " + (href === "game" ? "игры" : "программы"),
@@ -117,7 +124,7 @@ pages.home = async () => {
           "catalog?product_type=" + href,
         )
       : "";
-  return `<div class="hero">${hero()}</div><div class="wrap home">${shelf("Популярное", other.slice(0, 4), "catalog?sort=rating")}${group(personal?.games, "Игры для вас", "game")}${shelf("Со скидкой", deals)}${shelf("Новинки", newest, "catalog?sort=newest")}${group(personal?.software, "Программы для вас", "software")}</div>`;
+  return `<div class="hero">${hero()}</div><div class="wrap home">${uniqueShelf("Популярное", other.slice(0, 4), "catalog?sort=rating")}${group(personal?.games, "Игры для вас", "game")}${uniqueShelf("Со скидкой", deals)}${uniqueShelf("Новинки", newest, "catalog?sort=newest")}${group(personal?.software, "Программы для вас", "software")}</div>`;
 };
 forms.catalog = ({ search, mode, ...data }) => {
   if (mode === "semantic" && !search.trim())
