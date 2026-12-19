@@ -33,6 +33,9 @@ services:
       ENVIRONMENT: "${ENVIRONMENT:-development}"
       STORAGE_ROOT: /storage
       EMBEDDING_CACHE_DIR: /models
+    volumes:
+      - private_storage:/storage
+      - embedding_cache:/models
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
     healthcheck:
@@ -43,3 +46,5 @@ services:
 
 volumes:
   postgres_data:
+  private_storage:
+  embedding_cache:
