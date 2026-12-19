@@ -137,3 +137,10 @@ def fake_embedding_model(monkeypatch):
   )
 
   return model
+
+
+@pytest.fixture(autouse=True)
+def isolated_login_window(monkeypatch):
+  from app.core import login_limit
+
+  monkeypatch.setattr(login_limit, "login_limiter", login_limit.LoginLimiter())

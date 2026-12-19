@@ -57,6 +57,24 @@ def delete_admin(image_id: int, db: DbSession, settings: SettingsDep) -> Respons
   return Response(status_code=204)
 
 
+@router.get(
+  "/projects/{product_id}/images/{image_id}",
+  dependencies=[manage],
+  response_class=FileResponse,
+)
+@router.get(
+  "/admin/products/{product_id}/images/{image_id}",
+  dependencies=[Depends(require_admin)],
+  response_class=FileResponse,
+)
+def preview_image(product_id: int, image_id: int, db: DbSession, settings: SettingsDep):
+  path = images.preview_image(db, settings.storage_root, product_id, image_id)
+  return FileResponse(
+    path,
+    headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
+  )
+
+
 @router.get("/products/{product_id}/images/{image_id}", response_class=FileResponse)
 def read_image(product_id: int, image_id: int, db: DbSession, settings: SettingsDep):
   path = images.public_image(db, settings.storage_root, product_id, image_id)

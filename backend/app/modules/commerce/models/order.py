@@ -10,6 +10,7 @@ from app.db.mixins import TimestampMixin
 class Order(TimestampMixin, Base):
   __tablename__ = "orders"
   __table_args__ = (
+    sa.Index("ix_orders_user_id_id", "user_id", "id"),
     sa.UniqueConstraint("user_id", "idempotency_key"),
     sa.CheckConstraint(
       "status IN ('pending','paid','cancelled')", name="ck_orders_status"
@@ -34,6 +35,7 @@ class Order(TimestampMixin, Base):
 class OrderItem(Base):
   __tablename__ = "order_items"
   __table_args__ = (
+    sa.Index("ix_order_items_product_id", "product_id"),
     sa.UniqueConstraint("order_id", "product_id"),
     sa.CheckConstraint(
       "original_price>=0 AND original_price <> 'NaN'::numeric AND final_price=round(original_price*(100-discount_percent)/100,2)",

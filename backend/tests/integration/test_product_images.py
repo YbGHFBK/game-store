@@ -43,6 +43,21 @@ def test_image_lifecycle(
   assert len(list(storage.glob("*.png"))) == 1
   assert not (storage / "untrusted.png").exists()
   iid = image["id"]
+  preview = f"{path}/images/{iid}"
+  admin_preview = f"{base}/images/{iid}"
+  assert client.get(preview).status_code == 401
+  assert client.get(preview, headers=other_owner).status_code == 403
+  assert client.get(admin_preview, headers=owner).status_code == 403
+  assert client.get(preview, headers=developer).status_code == 200
+  check = client.get(admin_preview, headers=admin)
+  assert check.status_code == 200 and check.headers["content-type"] == "image/png"
+  assert "no-store" in check.headers["cache-control"]
+  assert (
+    client.get(
+      f"/api/v1/projects/{other}/images/{iid}", headers=other_owner
+    ).status_code
+    == 404
+  )
   assert (
     client.delete(
       f"/api/v1/projects/{other}/images/{iid}", headers=other_owner
@@ -102,10 +117,13 @@ def test_failed_image_commit_removes_file(
     raise RuntimeError("Injected failure")
 
   monkeypatch.setattr(db_session, "commit", fail)
-  with pytest.raises(RuntimeError, match="Injected failure"):
-    client.post(
-      path + "/images",
-      files={"file": ("cover.png", picture(), "image/png")},
-      headers=owner,
-    )
+  response = client.post(
+    path + "/images",
+    files={"file": ("cover.png", picture(), "image/png")},
+    headers=owner,
+  )
+  assert response.status_code == 500
+  assert response.json() == {"detail": "Internal server error"}
+  assert response.headers["x-request-id"]
+
   assert not list(storage.iterdir())

@@ -52,14 +52,20 @@ def remove(
   db: Session, root: Path, image_id: int, product_id: int | None = None
 ) -> None:
   with transaction(db):
-    item = get_image(db, image_id)
-    if product_id is not None and product_id != item.product_id:
-      raise NotFound("Image not found")
+    item = get_image(db, image_id, product_id)
     prepare_change(db, item.product_id)
     path = image_path(root, item.file_path)
     delete_image(db, item)
   # Keep the original file if the database transaction failed.
   path.unlink(missing_ok=True)
+
+
+def preview_image(db: Session, root: Path, product_id: int, image_id: int) -> Path:
+  item = get_image(db, image_id, product_id)
+  path = image_path(root, item.file_path)
+  if not path.is_file():
+    raise NotFound("Image not found")
+  return path
 
 
 def public_image(db: Session, root: Path, product_id: int, image_id: int) -> Path:

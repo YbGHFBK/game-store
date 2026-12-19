@@ -1,7 +1,11 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.modules.catalog.models.product import Product, SystemRequirement
+from app.modules.catalog.models.product import (
+  Product,
+  SystemRequirement,
+  product_categories,
+)
 from app.modules.catalog.models.reference import Category
 from app.modules.catalog.models.review import Review
 from app.modules.catalog.schemas.product import ProductCreate, ProductUpdate
@@ -163,22 +167,34 @@ class ProductRepository:
       stmt = stmt.with_for_update()
     return self.db.scalar(stmt)
 
-  def similarity_candidates(
-    self,
-    product_type: ProductType,
-    exclude_id: int,
-  ) -> list[Product]:
-    statement = (
-      select(Product)
-      .where(
-        Product.status == ProductStatus.PUBLISHED,
-        Product.product_type == product_type,
-        Product.id != exclude_id,
+  def published_type(self, product_id: int) -> ProductType | None:
+    return self.db.scalar(
+      select(Product.product_type).where(
+        Product.id == product_id, Product.status == ProductStatus.PUBLISHED
       )
-      .order_by(Product.id)
     )
 
-    return list(self.db.scalars(statement))
+  def similarity_features(
+    self, product_type: ProductType
+  ) -> tuple[dict[int, set[int]], dict[int, set[str]]]:
+    # Separate projections avoid both per-product loads and a categories x platforms join.
+    ids = select(Product.id).where(
+      Product.status == ProductStatus.PUBLISHED, Product.product_type == product_type
+    )
+    categories: dict[int, set[int]] = {}
+    platforms: dict[int, set[str]] = {}
+    links = product_categories.c
+    for pid, category in self.db.execute(
+      select(links.product_id, links.category_id).where(links.product_id.in_(ids))
+    ):
+      categories.setdefault(pid, set()).add(category)
+    req = SystemRequirement
+    for pid, name in self.db.execute(
+      select(req.product_id, req.platform).where(req.product_id.in_(ids))
+    ):
+      if name.strip():
+        platforms.setdefault(pid, set()).add(name.strip().casefold())
+    return categories, platforms
 
   def published_types(self) -> dict[int, ProductType]:
     statement = select(
