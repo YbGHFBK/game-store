@@ -82,7 +82,8 @@ def main():
       with urlopen(req, timeout=120) as response:
         return response.read() if raw else json.load(response)
 
-    assert b"Game Store" in fetch("/ui/", raw=True)
+    assert b"Game Store" in fetch("/", raw=True)
+    assert fetch("/ui/app.js", raw=True)
     api = "/api/v1"
     products = fetch(api + "/products")
     assert len(products) == 6 and sum(p["review_count"] for p in products) == 2
