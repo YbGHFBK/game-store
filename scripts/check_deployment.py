@@ -103,11 +103,13 @@ def main():
     assert len(fetch(api + "/wishlist")) == 2
     library = fetch(api + "/library")
     assert len(library) == 2
-    files = fetch(f"{api}/library/{library[0]['product_id']}/files")
-    with ZipFile(
-      BytesIO(fetch(f"{api}/downloads/{files[0]['id']}", raw=True))
-    ) as archive:
-      assert archive.namelist() == ["README.txt"] and archive.testzip() is None
+    for item in library:
+      files = fetch(f"{api}/library/{item['product_id']}/files")
+      assert len(files) == 1
+      with ZipFile(
+        BytesIO(fetch(f"{api}/downloads/{files[0]['id']}", raw=True))
+      ) as archive:
+        assert archive.namelist() == ["README.txt"] and archive.testzip() is None
     print("Clean startup and persistent data verified.")
   finally:
     compose("down", "--volumes", "--rmi", "local")

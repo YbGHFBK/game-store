@@ -76,7 +76,12 @@ def media(db: Session, stack: ExitStack, product: Product, color: str) -> None:
   buf = BytesIO()
   cover.save(buf, "PNG")
   path = image_storage.store(settings.storage_root, buf.getvalue(), "png")
-  stack.callback(path.unlink, missing_ok=True)
+
+  def rollback_cover(exc_type, exc, traceback):
+    if exc_type is not None:
+      path.unlink(missing_ok=True)
+
+  stack.push(rollback_cover)
   db.add(
     ProductImage(
       product_id=product.id, file_path=path.name, image_type="cover", sort_order=0
@@ -181,7 +186,6 @@ def main() -> None:
       if not 8 <= len(password) <= 128:
         raise SystemExit("Use 8 to 128 characters.")
       populate(db, stack, password)
-    stack.pop_all()
   print("Created demo_owner, demo_buyer and six products.")
 
 
