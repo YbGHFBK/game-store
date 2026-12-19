@@ -1,0 +1,28 @@
+name: Demo deployment
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - ".github/workflows/deployment.yml"
+      - ".dockerignore"
+      - "backend/Dockerfile"
+      - "backend/requirements.txt"
+      - "backend/scripts/**"
+      - "docker-compose.yml"
+      - "infrastructure/postgres/**"
+      - "scripts/check_deployment.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      POSTGRES_IMAGE: public.ecr.aws/docker/library/postgres:17
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check startup, seed and persistent storage
+        run: python3 scripts/check_deployment.py
