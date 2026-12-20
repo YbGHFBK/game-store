@@ -54,7 +54,7 @@ pages.cart = async () => {
     "Корзина",
     cart.items.length
       ? cart.items.map((i) => line(i)).join("") +
-          `<div class="row"><h2>Итого · ${money(cart.total_amount)}</h2>${cart.items.every((i) => i.available) ? btn("Оформить заказ", "checkout", "", "primary") : "Уберите недоступные продукты"}</div>${browse} ${link("Мои заказы", "orders", "button")}`
+          `<div class="row"><h2>Итого · ${money(cart.total_amount, cart.currency)}</h2>${cart.items.every((i) => i.available) ? btn("Оформить заказ", "checkout", "", "primary") : "Уберите недоступные продукты"}</div>${browse} ${link("Мои заказы", "orders", "button")}`
       : empty("Корзина пуста", browse),
   );
 };
@@ -77,8 +77,8 @@ actions.checkout = async () => {
 };
 function orderCard(order) {
   return `<article><div class="row"><strong>Заказ №${order.id} · ${orderNames[order.status]}</strong><small>${new Date(order.created_at).toLocaleString("ru-RU")}</small></div>
- ${order.items.map((r) => `<p class="row">${esc(r.product_title)}<span>${money(r.final_price)}</span></p>`).join("")}
- <strong>Итого · ${money(order.total_amount)}</strong>
+ ${order.items.map((r) => `<p class="row">${esc(r.product_title)}<span>${money(r.final_price, order.currency)}</span></p>`).join("")}
+ <strong>Итого · ${money(order.total_amount, order.currency)}</strong>
  ${order.status === "pending" ? `<p>Демонстрационная оплата без списания денег</p><div class="actions">${btn("Оплатить", "pay", order.id, "primary")}${btn("Отменить заказ", "cancel", order.id)}</div>` : ""}</article>`;
 }
 pages.orders = async (id) => {

@@ -173,7 +173,7 @@ pages.catalog = async (_, q) => {
    ["price_asc", "Сначала дешевле"],
    ["price_desc", "Сначала дороже"],
  ])}
- ${["min_price", "max_price"].map((k, i) => `<input type="number" step=".01" min="0" name="${k}" value="${esc(q.get(k))}" placeholder="${i ? "До" : "От"} ₽" aria-label="${i ? "До" : "От"} рублей">`).join("")}</div>
+ ${["min_price", "max_price"].map((k, i) => `<input type="number" step=".01" min="0" name="${k}" value="${esc(q.get(k))}" placeholder="${i ? "До" : "От"} BYN" aria-label="${i ? "До" : "От"} белорусских рублей">`).join("")}</div>
  <small class="semantic">Поиск по смыслу показывает до 24 совпадений без дополнительных фильтров</small></form>
  ${rows.length ? cards(semantic ? rows.map((r) => r.product) : rows) : empty("Ничего не найдено")}
  ${semantic ? "" : pager("catalog?" + params + "&page=", page, rows.length === 16)}</div>`;

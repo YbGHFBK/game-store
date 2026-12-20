@@ -7,8 +7,17 @@ export const esc = (v) =>
         c
       ],
   );
-export const money = (v) =>
-  Number(v) === 0 ? "Бесплатно" : Number(v).toLocaleString("ru-RU") + " ₽";
+const amount = new Intl.NumberFormat("ru-BY", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+export function money(value, currency = "BYN") {
+  if (Number(value) === 0) return "Бесплатно";
+  const sign = currency === "BYN"
+    ? '<span class="byn" role="img" aria-label="BYN" title="Белорусский рубль"></span>'
+    : "₽";
+  return `<span class="money">${amount.format(value)}&nbsp;${sign}</span>`;
+}
 export const btn = (title, action, id = "", cls = "") =>
   `<button class="${cls}" data-action="${action}" data-id="${id}">${title}</button>`;
 export const link = (name, url, cls = "") =>

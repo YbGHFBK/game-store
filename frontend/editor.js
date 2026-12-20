@@ -145,7 +145,7 @@ export async function editor(p, permissions) {
     meta +
     (can("manage_prices")
       ? field(
-          "Цена, ₽",
+          "Цена, BYN",
           "price",
           p.price,
           "type=number min=0 step=0.01 required",
