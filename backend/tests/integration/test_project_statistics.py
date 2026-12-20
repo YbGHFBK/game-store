@@ -22,7 +22,7 @@ def test_project_isolation(client, team, project, actor, db_session):
   other = f"/api/v1/projects/{second}/statistics"
   assert client.get(route, headers=owner).json()["order_count"] == 0
   payment = pay(db_session, buyer, order.id, "mixed")
-  first_stats = {"revenue": "1.51", "order_count": 1, "currency": "RUB"}
+  first_stats = {"revenue": "1.51", "order_count": 1, "currency": "BYN"}
   assert client.get(route, headers=owner).json() == first_stats
   assert (
     client.get(

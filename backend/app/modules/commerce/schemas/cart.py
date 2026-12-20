@@ -18,4 +18,4 @@ class CartLine(BaseModel):
 class CartRead(BaseModel):
   items: list[CartLine]
   total_amount: Decimal
-  currency: str = "RUB"
+  currency: str = "BYN"

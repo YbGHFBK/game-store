@@ -1,6 +1,6 @@
 # База данных Game Store
 
-Состояние после миграции `6dc447e10859`. Пять схем содержат 29 прикладных таблиц. Служебная таблица Alembic в подсчёт не входит. [История миграций](../backend/migrations/versions/) едина для всех схем.
+Состояние после миграции `ca42914b70df`. Пять схем содержат 29 прикладных таблиц. Служебная таблица Alembic в подсчёт не входит. [История миграций](../backend/migrations/versions/) едина для всех схем.
 
 ## Как читать схему
 
@@ -279,7 +279,7 @@ erDiagram
 
 - PK: `id`
 - UNIQUE: `user_id, idempotency_key`
-- CHECK: `currency::text = 'RUB'::text`
+- CHECK: `currency IN ('BYN', 'RUB')`
 - CHECK: `status::text = ANY (ARRAY['pending'::character varying, 'paid'::character varying, 'cancelled'::character varying]::text[])`
 - CHECK: `total_amount >= 0::numeric AND total_amount <> 'NaN'::numeric`
 - Индекс `ix_orders_user_id_id (user_id, id)`

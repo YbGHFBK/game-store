@@ -18,14 +18,14 @@ class Order(TimestampMixin, Base):
     sa.CheckConstraint(
       "total_amount>=0 AND total_amount <> 'NaN'::numeric", name="ck_orders_total"
     ),
-    sa.CheckConstraint("currency='RUB'", name="ck_orders_currency"),
+    sa.CheckConstraint("currency IN ('BYN','RUB')", name="ck_orders_currency"),
     {"schema": "commerce"},
   )
   id: Mapped[int] = mapped_column(sa.BigInteger, primary_key=True)
   user_id: Mapped[int] = mapped_column(sa.ForeignKey("identity.users.id"))
   status: Mapped[str] = mapped_column(sa.String(12), server_default="pending")
   total_amount: Mapped[Decimal] = mapped_column(sa.Numeric(12, 2))
-  currency: Mapped[str] = mapped_column(sa.String(3), server_default="RUB")
+  currency: Mapped[str] = mapped_column(sa.String(3), server_default="BYN")
   idempotency_key: Mapped[str] = mapped_column(sa.String(128))
   items: Mapped[list["OrderItem"]] = relationship(
     lazy="selectin", order_by="OrderItem.id"

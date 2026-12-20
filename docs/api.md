@@ -26,7 +26,7 @@ POST /api/v1/orders
 {"idempotency_key":"checkout-001"}
 ```
 
-Заказ содержит снимки цен и сумму в рублях. Сервер вычисляет её по корзине. Для оплаты замените 17 значением `id` из ответа.
+Заказ содержит снимки цен и сумму в белорусских рублях (BYN). Сервер вычисляет её по корзине. Для оплаты замените 17 значением `id` из ответа.
 
 ```http
 POST /api/v1/orders/17/payments
@@ -43,6 +43,12 @@ POST /api/v1/orders/17/payments
 | Метод `mock_decline` в новом ожидающем заказе | Платёж получает `failed`. Заказ остаётся `pending`. Для новой попытки нужен новый ключ. |
 | Новый ключ после успешной оплаты | Сервер возвращает успешный платёж. Лицензии повторно не выдаются. |
 | Отмена | Только из `pending`. После отмены новая попытка оплаты невозможна. |
+
+## Валюта
+
+Цены каталога, фильтры, корзина и новые заказы используют BYN. У старых заказов сохраняются снимки цен в RUB. Валюту платежа определяет поле `currency` соответствующего заказа. Скидка применяется к базовой цене с округлением до копейки.
+
+В отчётах администратора и проекта параметр `currency` по умолчанию равен `BYN`. Для истории запросите `?currency=RUB`. Суммы в разных валютах не складываются.
 
 ## Ошибки
 
@@ -155,9 +161,9 @@ POST /api/v1/orders/17/payments
 | `POST /admin/publishers` | — | CompanyWrite | 201 CompanyRead |
 | `PATCH /admin/reviews/{review_id}` | — | Visibility | 200 ReviewRead |
 | `GET /admin/reviews` | is_visible, offset, limit | — | 200 ReviewRead[] |
-| `GET /admin/statistics/sales` | start, end | — | 200 DailySales[] |
-| `GET /admin/statistics/summary` | start, end | — | 200 Totals |
-| `GET /admin/statistics/top-products` | start, end, limit | — | 200 ProductSales[] |
+| `GET /admin/statistics/sales` | currency, start, end | — | 200 DailySales[] |
+| `GET /admin/statistics/summary` | currency, start, end | — | 200 Totals |
+| `GET /admin/statistics/top-products` | currency, start, end, limit | — | 200 ProductSales[] |
 | `GET /admin/users/{user_id}` | — | — | 200 UserRead |
 | `PATCH /admin/users/{user_id}` | — | AccountState | 200 UserRead |
 | `GET /admin/users` | offset, limit | — | 200 UserRead[] |
@@ -186,7 +192,7 @@ POST /api/v1/orders/17/payments
 | `DELETE /projects/{product_id}/members/{user_id}` | — | — | 204 — |
 | `GET /projects/{product_id}/members` | — | — | 200 MemberRead[] |
 | `GET /projects/{product_id}/permissions/me` | — | — | 200 JSON |
-| `GET /projects/{product_id}/statistics` | start, end | — | 200 Totals |
+| `GET /projects/{product_id}/statistics` | currency, start, end | — | 200 Totals |
 | `POST /projects/{product_id}/submit-review` | — | — | 200 ProjectRead |
 | `POST /projects/{product_id}/transfer-ownership` | — | OwnershipTransfer | 204 — |
 | `GET /projects/{product_id}` | — | — | 200 ProjectRead |

@@ -6,6 +6,33 @@ from app.modules.identity.roles import UserRole
 URL = "/api/v1/admin/statistics"
 
 
+def test_currency_isolation(shop, actor, client, db_session):
+  uid, user, (a, b, _), add = shop
+  _, admin = actor("admin_currency", UserRole.ADMIN)
+  add(a)
+  legacy = checkout(db_session, uid, "before")
+  legacy.currency = "RUB"
+  db_session.commit()
+  pay(db_session, uid, legacy.id, "old-payment")
+  add(b)
+  assert client.get("/api/v1/cart", headers=user).json()["currency"] == "BYN"
+  current = checkout(db_session, uid, "after")
+  assert current.currency == "BYN"
+  pay(db_session, uid, current.id, "new-payment")
+  assert (
+    client.get(f"/api/v1/orders/{legacy.id}", headers=user).json()["currency"] == "RUB"
+  )
+  for params, order in [({}, current), ({"currency": "RUB"}, legacy)]:
+    for path in ["summary", "sales", "top-products"]:
+      result = client.get(URL + "/" + path, headers=admin, params=params).json()
+      if path != "summary":
+        assert len(result) == 1
+        result = result[0]
+      assert result["currency"] == order.currency
+      assert result["revenue"] == str(order.total_amount)
+  assert client.get(URL + "/summary?currency=USD", headers=admin).status_code == 422
+
+
 def test_paid_sales(shop, actor, client, db_session):
   uid, user, (a, b, _), add = shop
   _, admin = actor("administrator", UserRole.ADMIN)
@@ -15,7 +42,7 @@ def test_paid_sales(shop, actor, client, db_session):
     assert response.status_code == 200, response.text
     return response.json()
 
-  empty = {"revenue": "0.00", "order_count": 0, "currency": "RUB"}
+  empty = {"revenue": "0.00", "order_count": 0, "currency": "BYN"}
   for name in ["summary", "sales", "top-products"]:
     assert client.get(URL + "/" + name, headers=user).status_code == 403
   assert report() == empty
@@ -27,7 +54,7 @@ def test_paid_sales(shop, actor, client, db_session):
   assert report() == empty and report("top-products") == []
   paid = pay(db_session, uid, order.id, "retry")
   pay(db_session, uid, order.id, "again")
-  assert report() == {"revenue": "1.52", "order_count": 1, "currency": "RUB"}
+  assert report() == {"revenue": "1.52", "order_count": 1, "currency": "BYN"}
   assert report("sales")[0]["revenue"] == "1.52"
   assert report(end=paid.completed_at.isoformat()) == empty
   assert report(start=paid.completed_at.isoformat())["order_count"] == 1
@@ -42,7 +69,7 @@ def test_paid_sales(shop, actor, client, db_session):
     "product_id": a.id,
     "units": 2,
     "revenue": "1.02",
-    "currency": "RUB",
+    "currency": "BYN",
   }
   assert pending.status == "pending"
   assert (

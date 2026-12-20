@@ -1,11 +1,14 @@
 from datetime import date
 from decimal import Decimal
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+Currency = Literal["BYN", "RUB"]
+
 
 class Period(BaseModel):
+  currency: Currency = "BYN"
   model_config = ConfigDict(extra="forbid")
   start: AwareDatetime | None = None
   end: AwareDatetime | None = None
@@ -20,7 +23,7 @@ class Period(BaseModel):
 class Totals(BaseModel):
   revenue: Decimal
   order_count: int
-  currency: str = "RUB"
+  currency: Currency
 
 
 class DailySales(Totals):
@@ -35,4 +38,4 @@ class ProductSales(BaseModel):
   product_id: int
   units: int
   revenue: Decimal
-  currency: str = "RUB"
+  currency: Currency

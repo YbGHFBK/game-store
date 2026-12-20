@@ -15,7 +15,11 @@ from app.modules.commerce.schemas.statistics import (
 
 
 def paid(period: Period):
-  conditions = [Order.status == "paid", Payment.status == "succeeded"]
+  conditions = [
+    Order.currency == period.currency,
+    Order.status == "paid",
+    Payment.status == "succeeded",
+  ]
   if period.start:
     conditions.append(Payment.completed_at >= period.start)
   if period.end:
@@ -32,7 +36,9 @@ def summary(db: Session, period: Period) -> Totals:
   )
   amount, count = db.execute(stmt).one()
   return Totals(
-    revenue=amount if amount is not None else Decimal("0.00"), order_count=count
+    currency=period.currency,
+    revenue=amount if amount is not None else Decimal("0.00"),
+    order_count=count,
   )
 
 
@@ -46,7 +52,7 @@ def daily(db: Session, period: Period) -> list[DailySales]:
     .order_by(day)
   )
   return [
-    DailySales(day=d, revenue=amount, order_count=count)
+    DailySales(currency=period.currency, day=d, revenue=amount, order_count=count)
     for d, amount, count in db.execute(stmt)
   ]
 
@@ -57,14 +63,15 @@ def top(db: Session, period: TopQuery) -> list[ProductSales]:
  FROM commerce.order_items AS i
  JOIN commerce.orders AS o ON o.id=i.order_id AND o.status='paid'
  JOIN commerce.payments AS p ON p.order_id=o.id AND p.status='succeeded'
- WHERE p.completed_at >= coalesce(CAST(:start AS timestamptz), '-infinity'::timestamptz)
+ WHERE o.currency = :currency AND p.completed_at >= coalesce(CAST(:start AS timestamptz), '-infinity'::timestamptz)
  AND p.completed_at < coalesce(CAST(:end AS timestamptz), 'infinity'::timestamptz)
  GROUP BY i.product_id
  ORDER BY units DESC, revenue DESC, i.product_id
  LIMIT :limit
  """)
   return [
-    ProductSales(**row) for row in db.execute(stmt, period.model_dump()).mappings()
+    ProductSales(currency=period.currency, **row)
+    for row in db.execute(stmt, period.model_dump()).mappings()
   ]
 
 
@@ -79,5 +86,7 @@ def project_totals(db: Session, period: Period, product_id: int) -> Totals:
   )
   amount, count = db.execute(stmt).one()
   return Totals(
-    revenue=amount if amount is not None else Decimal("0.00"), order_count=count
+    currency=period.currency,
+    revenue=amount if amount is not None else Decimal("0.00"),
+    order_count=count,
   )
