@@ -22,11 +22,16 @@ def test_frontend_serves_only_public_modules():
       seen.add(name)
       response = browser.get("/ui/" + name)
       assert response.status_code == 200
+      assert response.headers["cache-control"] == "no-cache"
       assert "javascript" in response.headers["content-type"]
       pending.update(
         set(re.findall(r'["\']\./([a-z]+\.js)["\']', response.text)) - seen
       )
     assert {"core.js", "shop.js", "projects.js", "editor.js", "commerce.js"} <= seen
+    shop = browser.get("/ui/shop.js")
+    cached = browser.get("/ui/shop.js", headers={"If-None-Match": shop.headers["etag"]})
+    assert cached.status_code == 304
+    assert cached.headers["cache-control"] == "no-cache"
     for private in [
       "/ui/.env",
       "/ui/%2e%2e/.env",

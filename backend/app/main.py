@@ -7,6 +7,8 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import Response
+from starlette.types import Scope
 
 from app.api.dependencies import DbSession
 from app.api.errors import (
@@ -50,8 +52,16 @@ def readiness_check(db: DbSession) -> dict[str, str]:
   return {"status": "ready"}
 
 
+class StorefrontFiles(StaticFiles):
+  async def get_response(self, path: str, scope: Scope) -> Response:
+    response = await super().get_response(path, scope)
+    # Module URLs stay the same between edits. Revalidate before reusing them.
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
-app.mount("/ui", StaticFiles(directory=FRONTEND), name="ui")
+app.mount("/ui", StorefrontFiles(directory=FRONTEND), name="ui")
 
 
 @app.get("/", include_in_schema=False)
