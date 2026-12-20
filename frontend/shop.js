@@ -85,9 +85,8 @@ actions.slide = (id) => {
 const recs = async () =>
   state.user ? api("/recommendations/me?limit=4") : null;
 pages.home = async () => {
-  const [top, newest, personal, , ...picks] = await Promise.all([
+  const [top, personal, , ...picks] = await Promise.all([
     api("/products?sort=rating&limit=16"),
-    api("/products?sort=newest&limit=4"),
     recs(),
     wishlist(),
     ...featured.map(([title]) =>
@@ -124,7 +123,7 @@ pages.home = async () => {
           "catalog?product_type=" + href,
         )
       : "";
-  return `<div class="hero">${hero()}</div><div class="wrap home">${uniqueShelf("Популярное", other.slice(0, 4), "catalog?sort=rating")}${group(personal?.games, "Игры для вас", "game")}${uniqueShelf("Со скидкой", deals)}${uniqueShelf("Новинки", newest, "catalog?sort=newest")}${group(personal?.software, "Программы для вас", "software")}</div>`;
+  return `<div class="hero">${hero()}</div><div class="wrap home">${uniqueShelf("Популярное", other.slice(0, 4), "catalog?sort=rating")}${group(personal?.games, "Игры для вас", "game")}${uniqueShelf("Со скидкой", deals)}${group(personal?.software, "Программы для вас", "software")}</div>`;
 };
 forms.catalog = ({ search, mode, ...data }) => {
   if (mode === "semantic" && !search.trim())
